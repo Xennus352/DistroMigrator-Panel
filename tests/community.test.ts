@@ -1,0 +1,64 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import community from '../api/community'
+import webhook from '../api/telegram/webhook'
+
+const originalFetch = globalThis.fetch
+
+beforeEach(() => {
+  process.env.APPWRITE_ENDPOINT = 'https://example.appwrite.test/v1'
+  process.env.APPWRITE_PROJECT_ID = 'test-project'
+  process.env.APPWRITE_API_KEY = 'test-key'
+  process.env.COMMUNITY_RATE_SALT = 'test-salt'
+  process.env.TELEGRAM_BOT_TOKEN = 'test-token'
+  process.env.TELEGRAM_MANAGER_CHAT_ID = '12345'
+  process.env.TELEGRAM_WEBHOOK_SECRET = 'test-secret'
+})
+
+afterEach(() => { globalThis.fetch = originalFetch })
+
+test('rejects cross-origin community writes before storage access', async () => {
+  globalThis.fetch = async () => { throw new Error('Storage should not be called') }
+  const request = new Request('https://panel.example/api/community', {
+    method: 'POST',
+    headers: { origin: 'https://elsewhere.example', 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'post', title: 'Hello', body: 'A migration story' }),
+  })
+  expect((await community.fetch(request)).status).toBe(403)
+})
+
+test('rejects Telegram updates without the webhook secret', async () => {
+  globalThis.fetch = async () => { throw new Error('Storage should not be called') }
+  const request = new Request('https://panel.example/api/telegram/webhook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ update_id: 1 }),
+  })
+  expect((await webhook.fetch(request)).status).toBe(401)
+})
+
+test('saves a public post and notifies the manager without exposing the API key', async () => {
+  const calls: Array<{ url: string; headers: Headers; body: Record<string, unknown> }> = []
+  globalThis.fetch = async (input, init) => {
+    const url = String(input)
+    const headers = new Headers(init?.headers)
+    const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>
+    calls.push({ url, headers, body })
+    if (url.includes('/rate_limits/rows')) return Response.json({ $id: body.rowId })
+    if (url.includes('/posts/rows')) return Response.json({ $id: body.rowId, $createdAt: '2026-12-28T00:00:00Z', ...body.data as object })
+    if (url.includes('api.telegram.org')) return Response.json({ ok: true })
+    throw new Error(`Unexpected request: ${url}`)
+  }
+  const request = new Request('https://panel.example/api/community', {
+    method: 'POST',
+    headers: { origin: 'https://panel.example', 'content-type': 'application/json', 'x-forwarded-for': '192.0.2.1' },
+    body: JSON.stringify({ action: 'post', title: 'Moved to Linux', body: 'The move went smoothly after exporting my app list.', author: 'Visitor', category: 'experience' }),
+  })
+  const response = await community.fetch(request)
+  expect(response.status).toBe(201)
+  const result = await response.json() as { notified: boolean; post: { title: string } }
+  expect(result.notified).toBe(true)
+  expect(result.post.title).toBe('Moved to Linux')
+  expect(calls[1].headers.get('X-Appwrite-Key')).toBe('test-key')
+  expect(calls[2].body.chat_id).toBe('12345')
+  expect(JSON.stringify(result)).not.toContain('test-key')
+})

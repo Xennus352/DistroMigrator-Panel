@@ -74,9 +74,9 @@ export const legalCopy: Record<'en' | 'my', { terms: LegalDoc; privacy: LegalDoc
     privacy: {
       title: 'Privacy policy',
       intro:
-        'This site is documentation. It has no accounts, no uploads and no analytics. Your inventory and backups stay on your own machine.',
+        'This site offers documentation and a public community. It has no accounts or analytics. Your software inventory and backups stay on your own machine.',
       updated: 'Last updated 27 December 2026',
-      summary: 'Your software inventory is not sent to this site. The site stores only display preferences and walkthrough progress in your browser.',
+      summary: 'Your software inventory is not sent to this site. Community posts, replies and reports are stored on the server; display preferences stay in your browser.',
       sections: [
         {
           id: 'no-account',
@@ -86,8 +86,16 @@ export const legalCopy: Record<'en' | 'my', { terms: LegalDoc; privacy: LegalDoc
           ],
         },
         {
+          id: 'community',
+          title: '2. Community posts and reports',
+          body: [
+            'If you post or reply, your chosen name and text are stored in Appwrite and shown publicly. Reports and the reporter name are stored for moderation. New posts and reports are sent to the manager through Telegram. The bot stores messages submitted through its community commands in the same database. Do not include backup files, passwords, tokens or other private information.',
+            'To limit spam, the server stores a one-way hash derived from your IP address, action and time window. The hosting provider and Appwrite may process technical request data. Contact the project maintainer to request removal of a post or report.',
+          ],
+        },
+        {
           id: 'local-storage',
-          title: '2. What your browser stores',
+          title: '3. What your browser stores',
           body: ['The site stores a few preferences in localStorage on this device. They never leave your browser:'],
           bullets: [
             'distromigrator:theme — light or dark appearance.',
@@ -98,35 +106,35 @@ export const legalCopy: Record<'en' | 'my', { terms: LegalDoc; privacy: LegalDoc
         },
         {
           id: 'analytics',
-          title: '3. Downloads and analytics',
+          title: '4. Downloads and analytics',
           body: [
             'The website does not collect download analytics or use advertising trackers. The file host may process standard request logs to deliver a package.',
           ],
         },
         {
           id: 'hosting',
-          title: '4. Hosting and technical logs',
+          title: '5. Hosting and technical logs',
           body: [
             'Like any website, the hosting provider may process standard request data such as IP address, user agent, requested URL and timestamps to serve pages, prevent abuse and keep the service running. This site does not use those logs to build profiles of visitors.',
           ],
         },
         {
           id: 'external',
-          title: '5. External services and links',
+          title: '6. External services and links',
           body: [
-            'Fonts are requested from Google Fonts, which receives standard request data such as your IP address and browser. The community page and release downloads can open GitHub, which has its own privacy policy. This site does not control those services.',
+            'Fonts are requested from Google Fonts, which receives standard request data such as your IP address and browser. Community data is stored with Appwrite, manager notifications use Telegram, and release downloads can open GitHub. Each service has its own privacy policy.',
           ],
         },
         {
           id: 'choices',
-          title: '6. Your choices',
+          title: '7. Your choices',
           body: [
-            'You can clear the localStorage keys above through your browser settings at any time. Clearing them resets the theme, language, walkthrough progress and the terms notice. Because no account or server-side profile exists, there is no separate profile to delete.',
+            'You can clear the localStorage keys above through your browser settings at any time. Clearing them resets the theme, language, walkthrough progress and the terms notice. Contact the maintainer to request removal of community content.',
           ],
         },
         {
           id: 'contact',
-          title: '7. Changes and contact',
+          title: '8. Changes and contact',
           body: [
             'If this policy changes, the date above will change too. Privacy questions can be raised through the repository at github.com/Xennus352/DistroMigrator.',
           ],
@@ -206,15 +214,23 @@ export const legalCopy: Record<'en' | 'my', { terms: LegalDoc; privacy: LegalDoc
     privacy: {
       title: 'ကိုယ်ရေးအချက်အလက် မူဝါဒ',
       intro:
-        'ဒီဆိုက်က လမ်းညွှန်ပါ။ အကောင့် မရှိဘူး၊ upload မရှိဘူး၊ analytics မရှိဘူး။ သင့် software စာရင်းနဲ့ backup တွေ သင့်စက်ပေါ်မှာပဲ ရှိပါတယ်။',
+        'ဒီဆိုက်မှာ လမ်းညွှန်နဲ့ အများမြင် အသိုင်းအဝိုင်း ပါဝင်ပါတယ်။ အကောင့်နဲ့ analytics မရှိပါ။ သင့် software စာရင်းနဲ့ backup တွေ သင့်စက်ပေါ်မှာပဲ ရှိပါတယ်။',
       updated: 'နောက်ဆုံး ပြင်ဆင်ချိန် — ၂၇ ဒီဇင်ဘာ ၂၀၂၆',
-      summary: 'အတိုချုံး — သင့် software စာရင်း ဘာမှ ဒီဆိုက်ကို မပို့ပါဘူး။ သင့် browser ထဲမှာ preference သေးသေးလေးတွေပဲ သိမ်းထားပါတယ်။',
+      summary: 'သင့် software စာရင်းကို ဒီဆိုက်ဆီ မပို့ပါ။ အသိုင်းအဝိုင်း post၊ reply နဲ့ report တွေကို server မှာ သိမ်းပြီး preference တွေကို browser မှာ သိမ်းပါတယ်။',
       sections: [
         {
           id: 'no-account',
           title: '၁။ အကောင့် မလို၊ စာရင်း upload မလို',
           body: [
             'လမ်းညွှန်တွေ ဖတ်ဖို့ အကောင့် ဖွင့်ရန် မလိုပါဘူး။ ဝဘ်ဆိုက်က သင့်စက်ထဲက package၊ backup ဖိုင် ဒါမှမဟုတ် config ဖိုင်တွေကို ဖတ်လို့ မရပါဘူး။ Scan၊ export နဲ့ import က သင့်စက်ပေါ်က desktop app မှာပဲ လုပ်ပြီး Markdown ဖိုင်ကို သင်ကိုယ်တိုင် ရွှေ့ပါတယ်။',
+          ],
+        },
+        {
+          id: 'community',
+          title: '၂။ အသိုင်းအဝိုင်း post နှင့် report',
+          body: [
+            'Post သို့မဟုတ် reply တင်လျှင် သင်ရွေးထားသော အမည်နှင့် စာသားကို Appwrite တွင် သိမ်းပြီး အများမြင်ရပါမည်။ Report နှင့် report တင်သူအမည်ကို စိစစ်ရန် သိမ်းပါသည်။ Post အသစ်နှင့် report များကို Telegram မှတစ်ဆင့် manager ထံ အသိပေးပါသည်။ Bot မှ တင်သော community စာများကိုလည်း တူညီသော database တွင် သိမ်းပါသည်။ Backup၊ စကားဝှက်၊ token နှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
+            'Spam ကန့်သတ်ရန် IP address၊ လုပ်ဆောင်ချက်နှင့် အချိန်ကာလမှ တွက်ထားသော one-way hash ကို server တွင် သိမ်းပါသည်။ Community စာများ ဖယ်ရှားရန် project ထိန်းသိမ်းသူထံ ဆက်သွယ်ပါ။',
           ],
         },
         {
@@ -253,7 +269,7 @@ export const legalCopy: Record<'en' | 'my', { terms: LegalDoc; privacy: LegalDoc
           id: 'choices',
           title: '၆။ သင့်ရွေးချယ်မှု',
           body: [
-            'အပေါ်က localStorage key တွေကို browser setting ကနေ အချိန်မရွေး ရှင်းလို့ရပါတယ်။ ရှင်းလိုက်ရင် theme၊ language၊ walkthrough အခြေအနေနဲ့ သတ်မှတ်ချက် အသိပေးချက် ပြန်စပါမယ်။ အကောင့် ဒါမှမဟုတ် server-side profile မရှိလို့ ဖျက်ရမယ့် profile သီးခြား မရှိပါဘူး။',
+            'အပေါ်က localStorage key တွေကို browser setting ကနေ အချိန်မရွေး ရှင်းလို့ရပါတယ်။ ရှင်းလိုက်ရင် theme၊ language၊ walkthrough အခြေအနေနဲ့ သတ်မှတ်ချက် အသိပေးချက် ပြန်စပါမယ်။ Community စာများ ဖယ်ရှားရန် project ထိန်းသိမ်းသူထံ ဆက်သွယ်ပါ။',
           ],
         },
         {
