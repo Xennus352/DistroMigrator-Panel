@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "provider": "higgsfield-mcp-ready",
+  "status": "procedural-fallback-active",
+  "note": "Connect Higgsfield MCP to generate video clips, extract WebP frames via FFmpeg into public/scroll-story/frames/frame-0000.webp, and update frameCount > 0.",
+  "fps": 18,
+  "width": 1280,
+  "height": 720,
+  "frameCount": 0,
+  "pattern": "/scroll-story/frames/frame-{index:4}.webp",
+  "poster": "/brand/logo-v2-512.png",
+  "beats": [
+    { "id": "opening", "label": "01 — Opening", "scrollStart": 0.0, "scrollEnd": 0.22, "frameStart": 0, "frameEnd": 35, "mode": "hold-and-drift" },
+    { "id": "transition-1", "label": "02 — Isolated Departure", "scrollStart": 0.22, "scrollEnd": 0.36, "frameStart": 36, "frameEnd": 64, "mode": "continuous" },
+    { "id": "development", "label": "03 — Markdown Blueprint", "scrollStart": 0.36, "scrollEnd": 0.60, "frameStart": 65, "frameEnd": 115, "mode": "slow-motion" },
+    { "id": "transition-2", "label": "04 — Isolated Arrival", "scrollStart": 0.60, "scrollEnd": 0.74, "frameStart": 116, "frameEnd": 144, "mode": "continuous" },
+    { "id": "resolution", "label": "05 — Target Review", "scrollStart": 0.74, "scrollEnd": 1.0, "frameStart": 145, "frameEnd": 180, "mode": "arrive-and-hold" }
+  ]
+}

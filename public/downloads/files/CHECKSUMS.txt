@@ -1,0 +1,2 @@
+6263344dfd8301b9efb23c04aeedb950aa1f557f87f3e55eac1687283e13fdf1  DistroMigrator_0.1.0_amd64.deb
+8d0d118be03b08dcf73637cd9ad15fc410cfb528ebaa3c8aa1481c1ee252e4c3  DistroMigrator-0.1.0-1.x86_64.rpm
