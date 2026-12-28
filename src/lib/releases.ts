@@ -30,10 +30,24 @@ export type Release = {
 const SHA256 = /^[a-f0-9]{64}$/
 const SITE_DOWNLOAD = /^\/downloads\/files\/[A-Za-z0-9._-]+$/
 const validUrl = (url: string) => url.startsWith('https://') || SITE_DOWNLOAD.test(url)
+const EXTENSIONS: Record<ArtifactFormat, string> = {
+  exe: '.exe', msi: '.msi', deb: '.deb', rpm: '.rpm', appimage: '.AppImage',
+}
+
+function matchesArtifact(a: DownloadArtifact) {
+  const expectedPlatform = a.format === 'exe' || a.format === 'msi' ? 'windows' : 'linux'
+  if (a.platform !== expectedPlatform || !a.filename.endsWith(EXTENSIONS[a.format])) return false
+  if (!a.url || !validUrl(a.url)) return false
+  try {
+    return decodeURIComponent(new URL(a.url, 'https://site.invalid').pathname.split('/').pop() ?? '') === a.filename
+  } catch {
+    return false
+  }
+}
 
 /** True only for an asset the page may offer as a real download. */
 export function isDownloadable(a: DownloadArtifact) {
-  return a.availability === 'published' && typeof a.url === 'string' && validUrl(a.url) && a.sha256 !== null && SHA256.test(a.sha256) && a.sizeBytes !== null && a.sizeBytes > 0
+  return a.availability === 'published' && matchesArtifact(a) && a.sha256 !== null && SHA256.test(a.sha256) && a.sizeBytes !== null && a.sizeBytes > 0
 }
 
 /** Problems with a release entry; surfaced in development, never shown as success. */
@@ -46,7 +60,7 @@ export function validateRelease(release: Release): string[] {
     if (a.availability === 'published') {
       if (!a.url) issues.push(`${label} is marked published but has no URL.`)
       else if (!validUrl(a.url)) issues.push(`${label} must use HTTPS or a site download asset.`)
-      else if (SITE_DOWNLOAD.test(a.url) && !a.url.endsWith(`/${a.filename}`)) issues.push(`${label} URL does not match its filename.`)
+      else if (!matchesArtifact(a)) issues.push(`${label} URL, format or platform does not match its filename.`)
       if (a.sha256 !== null && !SHA256.test(a.sha256)) issues.push(`${label} has an invalid SHA-256 checksum.`)
       if (a.sizeBytes !== null && a.sizeBytes <= 0) issues.push(`${label} has a non-positive file size.`)
     }

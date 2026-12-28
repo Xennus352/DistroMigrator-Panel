@@ -11,6 +11,7 @@ import { cx } from './lib/cx'
 import { useLang } from './lib/i18n'
 import { useScrollMotion, useScrollProgress } from './lib/motion'
 import { Changelog } from './pages/Changelog'
+import { Admin } from './pages/Admin'
 import { Compatibility } from './pages/Compatibility'
 import { DocPage, DocsIndex } from './pages/Docs'
 import { Downloads } from './pages/Downloads'
@@ -92,7 +93,7 @@ function Pages() {
           <Route path="forum" element={<Forum />} />
           <Route path="compatibility" element={<Compatibility />} />
           <Route path="downloads" element={<Downloads />} />
-          <Route path="portal" element={<Navigate to="/downloads" replace />} />
+          <Route path="portal" element={<Admin />} />
           <Route path="changelog" element={<Changelog />} />
           <Route path="license" element={<License />} />
           <Route path="terms" element={<Terms />} />

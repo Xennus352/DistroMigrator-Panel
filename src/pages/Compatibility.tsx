@@ -6,15 +6,17 @@ import { managers } from '../content'
 import { pageMeta } from '../content/i18n'
 import { useLang } from '../lib/i18n'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
 
 export function Compatibility() {
   useDocumentTitle()
+  const copy = pageCopy(useSiteContent(), 'compatibility')
   const { lang, t } = useLang()
   const meta = pageMeta.compatibility[lang]
 
   return (
     <Container className="max-w-[1000px]">
-      <PageHeader title={meta.title} intro={t('Supported OS families and package managers.', 'ပံ့ပိုးထားသော OS နှင့် package manager များ။')} />
+      <PageHeader title={copy.title || meta.title} intro={copy.intro || t('Supported OS families and package managers.', 'ပံ့ပိုးထားသော OS နှင့် package manager များ။')} />
 
       <div className="grid gap-3.5 sm:grid-cols-2" data-reveal-stagger>
         {managers.map((row) => {

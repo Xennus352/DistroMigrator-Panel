@@ -22,7 +22,7 @@ export type CommunityReply = {
 type Env = Record<string, string | undefined>
 const env = (globalThis as unknown as { process: { env: Env } }).process.env
 const tableIds = { posts: 'posts', replies: 'replies', reports: 'reports', limits: 'rate_limits' } as const
-type Table = keyof typeof tableIds
+type Table = keyof typeof tableIds | 'site_content'
 
 export function communityConfig() {
   const endpoint = env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1'
@@ -37,9 +37,9 @@ function query(method: string, attribute?: string, values?: unknown[]) {
   return JSON.stringify({ method, attribute, values })
 }
 
-async function request<T>(table: Table, method: string, id?: string, data?: unknown, queries: string[] = []): Promise<T> {
+export async function request<T>(table: Table, method: string, id?: string, data?: unknown, queries: string[] = []): Promise<T> {
   const cfg = communityConfig()
-  const path = `/tablesdb/${encodeURIComponent(cfg.database)}/tables/${tableIds[table]}/rows${id ? `/${encodeURIComponent(id)}` : ''}`
+  const path = `/tablesdb/${encodeURIComponent(cfg.database)}/tables/${table === 'site_content' ? table : tableIds[table]}/rows${id ? `/${encodeURIComponent(id)}` : ''}`
   const url = new URL(cfg.endpoint + path)
   for (const item of queries) url.searchParams.append('queries[]', item)
   const response = await fetch(url, {
@@ -56,6 +56,7 @@ async function request<T>(table: Table, method: string, id?: string, data?: unkn
     if (response.status === 409) throw new CommunityError(409, 'Please wait before trying again')
     throw new Error(`Community storage error ${response.status}`)
   }
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 
@@ -154,10 +155,27 @@ export async function communityCounts() {
 }
 
 export async function latestReports() {
-  const result = await request<{ rows: Array<{ $id: string; $createdAt: string; postId: string; reason: string }> }>('reports', 'GET', undefined, undefined, [
-    query('orderDesc', '$createdAt'), query('limit', undefined, [10]),
+  const result = await request<{ rows: Array<{ $id: string; $createdAt: string; postId: string; reason: string; status?: string }> }>('reports', 'GET', undefined, undefined, [
+    query('orderDesc', '$createdAt'), query('limit', undefined, [50]),
   ])
-  return result.rows
+  return result.rows.filter((report) => report.status !== 'resolved').slice(0, 10)
+}
+
+export async function moderationData() {
+  const [posts, replies, reports] = await Promise.all([
+    request<{ rows: CommunityPost[] }>('posts', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
+    request<{ rows: CommunityReply[] }>('replies', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
+    request<{ rows: Array<{ $id: string; $createdAt: string; postId: string; reason: string; reporter: string; status?: string }> }>('reports', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
+  ])
+  return { posts: posts.rows, replies: replies.rows, reports: reports.rows }
+}
+
+export async function setReplyVisibility(id: string, status: 'visible' | 'hidden') {
+  return request<CommunityReply>('replies', 'PATCH', id, { data: { status } })
+}
+
+export async function setReportStatus(id: string, status: 'open' | 'resolved') {
+  return request('reports', 'PATCH', id, { data: { status } })
 }
 
 export async function claimTelegramUpdate(updateId: number) {

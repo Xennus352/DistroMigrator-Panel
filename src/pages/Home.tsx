@@ -7,12 +7,14 @@ import { MigrationDemo } from '../components/MigrationDemo'
 import { Card, Container, SectionTitle, Tag } from '../components/UI'
 import { useLang } from '../lib/i18n'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
 
 const MANAGERS = ['WinGet', 'Scoop', 'Chocolatey', 'APT', 'Pacman', 'DNF', 'Zypper', 'apk', 'Flatpak', 'Snap', 'Homebrew']
 
 export function Home() {
   useDocumentTitle()
   const { t } = useLang()
+  const copy = pageCopy(useSiteContent(), 'home')
 
   const steps = [
     { icon: ScanSearch, num: '01', label: t('Scan', 'Scan'), sub: t('Read installed apps', 'App များ ဖတ်ရန်') },
@@ -52,6 +54,7 @@ export function Home() {
   return (
     <>
       <CinematicScrollStory />
+      {copy.title && <section className="border-b border-ink/10 bg-accent-soft/40 py-8"><Container><h2 className="font-display text-2xl font-bold">{copy.title}</h2>{copy.intro && <p className="mt-2 max-w-[70ch] text-graphite">{copy.intro}</p>}</Container></section>}
 
       {/* Visual 4-step workflow strip */}
       <section id="after-story" className="scroll-mt-16 border-b border-ink/8 bg-paper/50 py-12">

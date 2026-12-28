@@ -8,14 +8,16 @@ import { pageMeta } from '../content/i18n'
 import { nextStepsFor } from '../content/journeys'
 import { useLang } from '../lib/i18n'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
 
 export function Changelog() {
   useDocumentTitle()
+  const copy = pageCopy(useSiteContent(), 'changelog')
   const { lang } = useLang()
   const meta = pageMeta.changelog[lang]
   return (
     <Container className="max-w-[860px]">
-      <PageHeader title={meta.title} intro={meta.intro} />
+      <PageHeader title={copy.title || meta.title} intro={copy.intro || meta.intro} />
       <EnglishNotice />
 
       <Callout tone="note" title={changelog.noReleaseTitle} className="mb-10">

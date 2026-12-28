@@ -16,6 +16,7 @@ import { JOURNEY, nextStepsFor } from '../content/journeys'
 import { DOC_GROUPS, docHref, docsInGroup, getDoc, prevNext, tocFor } from '../lib/docs'
 import { useLang } from '../lib/i18n'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
 import { NotFound } from './NotFound'
 
 function GuidesEnglishNotice() {
@@ -38,11 +39,14 @@ function GuidesEnglishNotice() {
 
 export function DocsIndex() {
   useDocumentTitle()
+  const content = useSiteContent()
+  const copy = pageCopy(content, 'docs')
   const { lang } = useLang()
   const meta = pageMeta.docs[lang]
   return (
     <Container>
-      <PageHeader title={meta.title} intro={meta.intro} />
+      <PageHeader title={copy.title || meta.title} intro={copy.intro || meta.intro} />
+      {content.some((item) => item.kind === 'guide') && <section className="mb-8"><h2 className="font-display text-xl font-bold">Community guides</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">{content.filter((item) => item.kind === 'guide').map((item) => <Link key={item.$id} to={`/docs/${item.slug}`} className="rounded-xl border border-ink/10 bg-card p-4 font-semibold hover:border-ink/30">{String(item.data.title || item.slug)} →</Link>)}</div></section>}
       <GuidesEnglishNotice />
 
       <div className="grid gap-6 rounded-[var(--radius-lg)] border border-ink/10 bg-accent-soft/50 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-7">
@@ -128,8 +132,11 @@ export function DocPage() {
   const params = useParams()
   const slug = params['*'] ?? ''
   const doc = getDoc(slug)
+  const content = useSiteContent()
+  const managed = content.find((item) => item.kind === 'guide' && item.slug === slug.replaceAll('/', '-'))
   useDocumentTitle()
 
+  if (managed) return <Container className="max-w-[850px]"><Link to="/docs" className="text-sm font-semibold text-accent hover:underline">← All guides</Link><h1 className="mt-5 font-display text-4xl font-bold">{String(managed.data.title || managed.slug)}</h1><article className="mt-8 whitespace-pre-wrap leading-relaxed text-ink-2">{String(managed.data.body || '')}</article></Container>
   if (!doc) return <NotFound />
 
   const toc = tocFor(doc)

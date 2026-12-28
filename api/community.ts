@@ -1,5 +1,5 @@
-import { CommunityError, createPost, createReply, createReport, listPosts, rateLimit } from './_lib/community'
-import { notifyManager } from './_lib/telegram'
+import { CommunityError, createPost, createReply, createReport, listPosts, rateLimit } from './_lib/community.js'
+import { notifyManager } from './_lib/telegram.js'
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -44,8 +44,8 @@ export default {
         const { report, post } = await createReport({ postId: String(body.postId || ''), reason: body.reason, reporter: body.reporter, source: 'web' })
         let notified = false
         try {
-          await notifyManager(`🚨 Community report\nPost: ${post.title}\nID: ${post.$id}\nReason: ${String(body.reason).slice(0, 500)}`, [
-            [{ text: 'Hide post', callback_data: `hide:${post.$id}` }],
+          await notifyManager(`🚨 Community report\nPost: ${post.title}\nID: ${post.$id}\nReport: ${report.$id}\nReason: ${String(body.reason).slice(0, 500)}`, [
+            [{ text: 'Hide post', callback_data: `hide:${post.$id}` }, { text: 'Resolve', callback_data: `resolve:${report.$id}` }],
           ])
           notified = true
         } catch { /* Keep the report for moderation. */ }

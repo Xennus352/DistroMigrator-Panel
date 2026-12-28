@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node scripts/check-api-runtime.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "appwrite:prepare": "node scripts/prepare-appwrite-config.mjs",
     "bot:webhook": "node scripts/register-telegram-webhook.mjs"
   },
   "dependencies": {

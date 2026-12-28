@@ -11,6 +11,8 @@ import { useLang } from '../lib/i18n'
 import { anyPublishedRelease, formatBytes, isDownloadable } from '../lib/releases'
 import type { Release } from '../lib/releases'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
+import type { DownloadArtifact } from '../lib/releases'
 
 const FORMAT_LABEL: Record<string, string> = {
   exe: 'Setup EXE',
@@ -23,6 +25,24 @@ const FORMAT_LABEL: Record<string, string> = {
 export function Downloads() {
   useDocumentTitle()
   const { lang, t } = useLang()
+  const content = useSiteContent()
+  const copy = pageCopy(content, 'downloads')
+  const managed = content.filter((item) => item.kind === 'download').map((item) => {
+    const data = item.data
+    const artifact: DownloadArtifact = {
+      id: item.$id,
+      platform: data.platform === 'windows' ? 'windows' : 'linux',
+      architecture: 'x64',
+      format: ['exe', 'msi', 'deb', 'rpm', 'appimage'].includes(String(data.format)) ? data.format as DownloadArtifact['format'] : 'deb',
+      filename: String(data.filename || ''),
+      availability: 'published',
+      url: typeof data.url === 'string' ? data.url : null,
+      sha256: typeof data.sha256 === 'string' ? data.sha256 : null,
+      sizeBytes: typeof data.sizeBytes === 'number' ? data.sizeBytes : null,
+      signing: 'unknown',
+    }
+    return { title: String(data.title || item.slug), artifact }
+  }).filter(({ artifact }) => isDownloadable(artifact))
   const [productRelease, setProductRelease] = useState<Release | null>(null)
   useEffect(() => {
     const controller = new AbortController()
@@ -47,15 +67,15 @@ export function Downloads() {
     },
     ...bundledReleases.filter((release) => release.version !== productRelease.version),
   ] : bundledReleases
-  const published = anyPublishedRelease(releases)
-  const quickDownload = (format: 'exe' | 'deb' | 'rpm') => releases.flatMap((release) => release.artifacts.map((artifact) => ({ release, artifact })))
+  const published = managed.length > 0 || anyPublishedRelease(releases)
+  const quickDownload = (format: 'exe' | 'deb' | 'rpm') => [...managed.map(({ artifact }) => ({ artifact })), ...releases.flatMap((release) => release.artifacts.map((artifact) => ({ artifact })))]
     .find(({ artifact }) => artifact.format === format && isDownloadable(artifact))
   const windowsSetup = quickDownload('exe')
   const linuxDeb = quickDownload('deb')
   const linuxRpm = quickDownload('rpm')
   return (
     <Container className="max-w-[980px]">
-      <PageHeader title={meta.title} intro={t('Windows & Linux x64 installers.', 'Windows နှင့် Linux x64 installer များ။')} />
+      <PageHeader title={copy.title || meta.title} intro={copy.intro || t('Windows & Linux x64 installers.', 'Windows နှင့် Linux x64 installer များ။')} />
       <p className="mb-5 text-sm text-graphite">Linux packages are unsigned development builds. <a href="/downloads/files/CHECKSUMS.txt" className="font-semibold text-accent hover:underline">Download SHA-256 checksums</a>.</p>
 
       {/* Visual OS quick picker cards */}
@@ -67,11 +87,12 @@ export function Downloads() {
             </span>
             <div>
               <h2 className="font-display text-[1.15rem] font-bold">Windows 10 / 11</h2>
-              <p className="text-[0.8125rem] text-graphite">x64 · Setup EXE / MSI</p>
+              <p className="text-[0.8125rem] text-graphite">x64 · {windowsSetup ? 'Setup EXE available' : 'Setup EXE pending'}</p>
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5 text-[0.8125rem] font-semibold text-accent">
             {windowsSetup?.artifact.url && <a href={windowsSetup.artifact.url} className="hover:underline">Download EXE</a>}
+            {!windowsSetup && <span className="text-graphite">Download pending</span>}
             <Link to="/docs/installation/windows" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
           </div>
         </Card>
@@ -100,6 +121,7 @@ export function Downloads() {
         </Callout>
       )}
 
+      {managed.length > 0 && <section className="mb-8"><h2 className="font-display text-[1.5rem] font-bold">Managed downloads</h2><div className="mt-4 grid gap-3 sm:grid-cols-2">{managed.map(({ title, artifact }) => <Card key={artifact.id} className="p-5"><h3 className="font-display text-lg font-bold">{title}</h3><p className="mt-1 text-sm text-graphite">{artifact.platform} · {FORMAT_LABEL[artifact.format]} · {formatBytes(artifact.sizeBytes)}</p><p className="mt-2 break-all font-mono text-xs text-graphite">{artifact.filename}</p><div className="mt-4 flex flex-wrap items-center gap-3"><a href={artifact.url || undefined} className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-on-ink">Download</a>{artifact.sha256 && <CopyButton text={artifact.sha256} label="SHA-256" />}</div></Card>)}</div></section>}
       <div className="flex flex-col gap-8">
         {releases.map((release) => (
           <section key={release.version} aria-labelledby={`release-${release.version}`} data-reveal>

@@ -1,4 +1,4 @@
-import type { DownloadArtifact, Release } from '../../src/lib/releases'
+import type { DownloadArtifact, Release } from '../../src/lib/releases.js'
 
 type GitHubAsset = {
   name: string
@@ -17,7 +17,7 @@ type GitHubRelease = {
 
 const releaseUrl = 'https://api.github.com/repos/Xennus352/DistroMigrator/releases/latest'
 
-async function latestRelease(): Promise<Release | null> {
+export async function latestRelease(): Promise<Release | null> {
   const response = await fetch(releaseUrl, {
     headers: { accept: 'application/vnd.github+json', 'user-agent': 'DistroMigratorPanel' },
   })

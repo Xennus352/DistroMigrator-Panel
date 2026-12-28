@@ -13,9 +13,11 @@ import { nextStepsFor } from '../content/journeys'
 import { cx } from '../lib/cx'
 import { useLang } from '../lib/i18n'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
 
 export function Faq() {
   useDocumentTitle()
+  const copy = pageCopy(useSiteContent(), 'faq')
   const { lang, t } = useLang()
   const meta = pageMeta.faq[lang]
   const [query, setQuery] = useState('')
@@ -54,7 +56,7 @@ export function Faq() {
 
   return (
     <Container className="max-w-[920px]">
-      <PageHeader title={meta.title} intro={meta.intro} />
+      <PageHeader title={copy.title || meta.title} intro={copy.intro || meta.intro} />
 
       {!query.trim() && (
         <nav aria-label={t('Jump to a group', 'အုပ်စုတစ်ခုသို့ ကျော်ရန်')} className="mb-8 flex flex-wrap gap-2">

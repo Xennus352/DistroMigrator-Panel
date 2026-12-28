@@ -17,22 +17,39 @@ The Vite development server starts on `http://127.0.0.1:5366`. The production bu
 
 ## Community and Telegram bot
 
-The community uses a private, serverless Appwrite TablesDB database with four tables: `posts`, `replies`, `reports`, and `rate_limits`. Browsers talk only to `/api/community`; the Appwrite API key stays on the server. New posts and reports send Telegram notifications to the manager chat. The Telegram webhook checks `X-Telegram-Bot-Api-Secret-Token` before processing updates. Bot commands for visitors are `/start`, `/help`, `/latest`, `/post Title | Experience`, `/reply POST_ID | Reply`, `/report POST_ID | Reason`, `/downloads`, `/docs`, and `/community`. The manager can use `/hide POST_ID`, `/show POST_ID`, `/stats`, `/reports`, and the Hide button on notifications.
+The community and managed site content use a private, serverless Appwrite TablesDB database with five tables: `posts`, `replies`, `reports`, `rate_limits`, and `site_content`. Browsers talk to `/api/community` and `/api/content`; the Appwrite API key stays on the server. New posts and reports send Telegram notifications to the manager chat. The Telegram webhook checks `X-Telegram-Bot-Api-Secret-Token` before processing updates. Bot commands for visitors are `/start`, `/help`, `/latest`, `/post Title | Experience`, `/reply POST_ID | Reply`, `/report POST_ID | Reason`, `/downloads`, `/docs`, and `/community`. The manager can use `/help` in the private manager chat to list moderation and content commands.
 
 Configure these Vercel environment variables for production: `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID`, `APPWRITE_API_KEY`, `COMMUNITY_RATE_SALT`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MANAGER_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`, and `PUBLIC_SITE_URL`. See `.env.example`. Use a project API key with only `rows.read` and `rows.write` scopes. Keep the token, API key, rate salt and webhook secret out of Git. After deployment, run `bun run bot:webhook` with those variables present to register the Telegram webhook.
 
-Create the Appwrite database with ID `distromigrator-community`. Give its tables no client permissions; only the server API key should read and write them. Create these TablesDB tables with required string columns:
+The dedicated Singapore Appwrite project is `DistroMigrator` (`6b3148da000d3dc5acad`) under `capeloise324@gmail.com`. Database `distromigrator-community` and its five private tables were provisioned on 2026-12-28. To prepare the tracked schema template for a new environment or recovery:
+
+```sh
+APPWRITE_PROJECT_ID=6b3148da000d3dc5acad bun run appwrite:prepare
+appwrite login
+appwrite push tables --all
+```
+
+`appwrite.config.json` is generated locally and ignored by Git. Review the CLI's planned changes before confirming. The template defines database `distromigrator-community` and tables with no client permissions; only the server API key should read and write them. The project has a separate `distromigrator-panel-runtime` key with only `rows.read` and `rows.write` scopes for Vercel. The CLI uses your Appwrite login to provision the schema. Do not push this template to the existing production project unless you intend to reconcile its schema.
+
+The TablesDB tables contain these required varchar columns:
 
 | Table ID | Columns and maximum lengths | Indexes |
 | --- | --- | --- |
 | `posts` | `title` 120, `body` 3000, `author` 60, `category` 20, `status` 20, `source` 20 | `status` |
-| `replies` | `postId` 36, `body` 1500, `author` 60, `status` 20, `source` 20 | `postId`, `status` |
+| `replies` | `postId` 36, `body` 1500, `author` 60, `status` 20, `source` 20 | composite `postId`, `status` |
 | `reports` | `postId` 36, `reason` 500, `reporter` 60, `source` 20 | `postId` |
 | `rate_limits` | `action` 30 | none |
+| `site_content` | `kind` 24, `slug` 120, `status` 20, `payload` longtext | composite `kind`, `status` |
 
-The API uses Appwrite row IDs for post IDs and Telegram update deduplication. Preserve those IDs if data is migrated. Manager commands work only in the configured private manager chat. The Appwrite console remains the place for full administrative access to posts, replies and reports.
+The API uses Appwrite row IDs for post IDs and Telegram update deduplication. Preserve those IDs if data is migrated. Manager commands work only in the configured private manager chat. The Appwrite console remains available for full administrative access.
+
+The private `/portal` route lets the `captain_smk_dev` Appwrite account sign in by email code, moderate posts, replies and reports, and publish page headings, guides and checksum-bearing download links. That account must have the `panelAdmin` label. `/api/admin` verifies its Appwrite JWT and account identity on every request; access to the route alone grants no management rights. Published entries are returned by `/api/content`, while drafts remain private. The public pages use built-in copy when no published override is present. A published guide appears under `/docs`, and a published download appears on `/downloads`.
+
+The desktop app reads `/api/desktop`, a public endpoint that combines the latest published GitHub release with published Appwrite site content. In `/portal`, edit the `desktop` page heading and intro to change the message shown in desktop Settings. The endpoint also returns the count of managed downloads. The desktop app links to `/downloads`, `/docs`, and `/forum`; it installs updates only through its signed Tauri updater.
 
 The bot token previously appeared in shared text. Rotate it through BotFather before adding it to Vercel, then set the new token as `TELEGRAM_BOT_TOKEN`. Do not paste the new token into an issue or commit.
+
+Before the production deploy, set all variables from `.env.example` in the linked Vercel project for the Production environment. Use the dedicated Appwrite project ID and the runtime key. Set `PUBLIC_SITE_URL` to the final HTTPS origin, with no trailing slash. After deployment, register the webhook with `bun run bot:webhook` from a shell that has the new bot token, site URL, and webhook secret. Check `/api/community` returns an empty posts list, then create and hide a test post to verify storage and moderation.
 
 ## Downloads and releases
 
@@ -53,4 +70,4 @@ vercel deploy --prod
 
 After deployment, verify both package URLs and `CHECKSUMS.txt` from the public domain. Then check a deep link such as `/docs/installation/linux`, create a test post on `/forum`, and confirm the manager bot receives its notification.
 
-There is no on-site account, admin portal, download counter, or inventory upload. Community posts, replies and reports are stored in Appwrite; posts and reports are also sent to the manager bot. Theme, language and walkthrough progress remain in the visitor's browser. The desktop app's backup files are never sent to this website.
+There is no public on-site account, download counter, or inventory upload. Community posts, replies and reports are stored in Appwrite; posts and reports are also sent to the manager bot. Theme, language and walkthrough progress remain in the visitor's browser. The desktop app's backup files are never sent to this website.

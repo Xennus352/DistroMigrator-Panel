@@ -14,6 +14,7 @@ import type { DoodleKind } from '../lib/doodles'
 import { cx } from '../lib/cx'
 import { useLang } from '../lib/i18n'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
 
 const KEY = 'distromigrator:walkthrough:v1'
 
@@ -48,6 +49,7 @@ function initialStep(done: string[]): string {
 }
 
 export function Walkthrough() {
+  const copy = pageCopy(useSiteContent(), 'walkthrough')
   useDocumentTitle()
   const { lang, t } = useLang()
   const labels = lang === 'my' ? WALKTHROUGH_MY : WALKTHROUGH
@@ -108,7 +110,7 @@ export function Walkthrough() {
 
   return (
     <Container className="max-w-[1120px]">
-      <PageHeader title={labels.title} intro={labels.intro} />
+      <PageHeader title={copy.title || labels.title} intro={copy.intro || labels.intro} />
 
       {lang === 'my' && (
         <div className="mb-6 rounded-[var(--radius-md)] border-2 border-accent/40 bg-accent-soft px-4 py-3 text-[0.875rem] leading-relaxed text-ink-2">

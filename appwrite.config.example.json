@@ -1,0 +1,96 @@
+{
+  "endpoint": "https://sgp.cloud.appwrite.io/v1",
+  "tablesDB": [
+    {
+      "$id": "distromigrator-community",
+      "name": "DistroMigrator Community",
+      "enabled": true
+    }
+  ],
+  "tables": [
+    {
+      "$id": "posts",
+      "databaseId": "distromigrator-community",
+      "name": "Posts",
+      "$permissions": [],
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        { "key": "title", "type": "varchar", "size": 120, "required": true },
+        { "key": "body", "type": "varchar", "size": 3000, "required": true },
+        { "key": "author", "type": "varchar", "size": 60, "required": true },
+        { "key": "category", "type": "varchar", "size": 20, "required": true },
+        { "key": "status", "type": "varchar", "size": 20, "required": true },
+        { "key": "source", "type": "varchar", "size": 20, "required": true }
+      ],
+      "indexes": [
+        { "key": "status", "type": "key", "columns": ["status"] }
+      ]
+    },
+    {
+      "$id": "replies",
+      "databaseId": "distromigrator-community",
+      "name": "Replies",
+      "$permissions": [],
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        { "key": "postId", "type": "varchar", "size": 36, "required": true },
+        { "key": "body", "type": "varchar", "size": 1500, "required": true },
+        { "key": "author", "type": "varchar", "size": 60, "required": true },
+        { "key": "status", "type": "varchar", "size": 20, "required": true },
+        { "key": "source", "type": "varchar", "size": 20, "required": true }
+      ],
+      "indexes": [
+        { "key": "post_status", "type": "key", "columns": ["postId", "status"] }
+      ]
+    },
+    {
+      "$id": "reports",
+      "databaseId": "distromigrator-community",
+      "name": "Reports",
+      "$permissions": [],
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        { "key": "postId", "type": "varchar", "size": 36, "required": true },
+        { "key": "reason", "type": "varchar", "size": 500, "required": true },
+        { "key": "reporter", "type": "varchar", "size": 60, "required": true },
+        { "key": "source", "type": "varchar", "size": 20, "required": true },
+        { "key": "status", "type": "varchar", "size": 20, "required": false, "default": "open" }
+      ],
+      "indexes": [
+        { "key": "postId", "type": "key", "columns": ["postId"] }
+      ]
+    },
+    {
+      "$id": "rate_limits",
+      "databaseId": "distromigrator-community",
+      "name": "Rate Limits",
+      "$permissions": [],
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        { "key": "action", "type": "varchar", "size": 30, "required": true }
+      ],
+      "indexes": []
+    },
+    {
+      "$id": "site_content",
+      "databaseId": "distromigrator-community",
+      "name": "Site Content",
+      "$permissions": [],
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        { "key": "kind", "type": "varchar", "size": 24, "required": true },
+        { "key": "slug", "type": "varchar", "size": 120, "required": true },
+        { "key": "status", "type": "varchar", "size": 20, "required": true },
+        { "key": "payload", "type": "longtext", "required": true }
+      ],
+      "indexes": [
+        { "key": "kind_status", "type": "key", "columns": ["kind", "status"] }
+      ]
+    }
+  ]
+}

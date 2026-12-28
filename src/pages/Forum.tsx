@@ -5,6 +5,7 @@ import { Button } from '../components/Button'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { useLang } from '../lib/i18n'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { pageCopy, useSiteContent } from '../lib/siteContent'
 
 type Category = 'all' | 'general' | 'linux' | 'windows' | 'help' | 'experience'
 type Reply = { $id: string; $createdAt: string; author: string; body: string }
@@ -19,6 +20,7 @@ function formatDate(value: string) {
 
 export function Forum() {
   const { t } = useLang()
+  const copy = pageCopy(useSiteContent(), 'forum')
   useDocumentTitle(t('Community', 'အသိုင်းအဝိုင်း'))
   const [posts, setPosts] = useState<Post[]>([])
   const [category, setCategory] = useState<Category>('all')
@@ -89,7 +91,7 @@ export function Forum() {
 
   return (
     <Container className="max-w-[980px]">
-      <PageHeader title={t('Community', 'အသိုင်းအဝိုင်း')} intro={t('Share a migration experience, ask for help, and report problems directly here.', 'ပြောင်းရွှေ့မှု အတွေ့အကြုံများ မျှဝေပါ၊ အကူအညီ တောင်းပါ၊ ပြဿနာများကို ဒီမှာ တိုင်ကြားပါ။')} />
+      <PageHeader title={copy.title || t('Community', 'အသိုင်းအဝိုင်း')} intro={copy.intro || t('Share a migration experience, ask for help, and report problems directly here.', 'ပြောင်းရွှေ့မှု အတွေ့အကြုံများ မျှဝေပါ၊ အကူအညီ တောင်းပါ၊ ပြဿနာများကို ဒီမှာ တိုင်ကြားပါ။')} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter posts">
           {categories.map((item) => (
