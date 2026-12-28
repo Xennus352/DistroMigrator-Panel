@@ -26,10 +26,10 @@ type Table = keyof typeof tableIds | 'site_content'
 
 export function communityConfig() {
   const endpoint = env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1'
-  const project = env.APPWRITE_PROJECT_ID
+  const project = env.APPWRITE_PROJECT_ID?.trim()
   const database = env.APPWRITE_DATABASE_ID || 'distromigrator-community'
-  const key = env.APPWRITE_API_KEY
-  if (!project || !key || !env.COMMUNITY_RATE_SALT) throw new Error('Community backend is not configured')
+  const key = env.APPWRITE_API_KEY?.trim()
+  if (!project || !key) throw new Error('Appwrite backend is not configured')
   return { endpoint: endpoint.replace(/\/$/, ''), project, database, key, rateSalt: env.COMMUNITY_RATE_SALT }
 }
 
@@ -74,6 +74,7 @@ export function category(value: unknown): Category {
 
 async function claimRateLimit(identity: string, action: string, minutes: number) {
   const cfg = communityConfig()
+  if (!cfg.rateSalt?.trim()) throw new Error('Community rate limit is not configured')
   const slot = Math.floor(Date.now() / (minutes * 60_000))
   const bytes = new TextEncoder().encode(`${cfg.rateSalt}:${action}:${identity}:${slot}`)
   const digest = await crypto.subtle.digest('SHA-256', bytes)

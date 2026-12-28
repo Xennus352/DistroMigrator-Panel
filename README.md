@@ -51,6 +51,8 @@ The bot token previously appeared in shared text. Rotate it through BotFather be
 
 Before the production deploy, set all variables from `.env.example` in the linked Vercel project for the Production environment. Use the dedicated Appwrite project ID and the runtime key. Set `PUBLIC_SITE_URL` to the final HTTPS origin, with no trailing slash. After deployment, register the webhook with `bun run bot:webhook` from a shell that has the new bot token, site URL, and webhook secret. Check `/api/community` returns an empty posts list, then create and hide a test post to verify storage and moderation.
 
+If the forum or content API returns 503, run `node scripts/repair-forum.mjs` from this repository. It reads the linked Vercel Production configuration into a temporary private directory, verifies the runtime API key against Appwrite, repairs the project/database variables and missing posting rate salt, deploys, and checks both public endpoints. If the key is missing, it prompts in the terminal without echoing it. You can supply a replacement through the `APPWRITE_API_KEY` environment variable. The key needs `rows.read` and `rows.write` scopes for the dedicated project. Temporary files are deleted on exit. Reading public content does not require the posting rate salt; writes require it.
+
 ## Downloads and releases
 
 `public/downloads/files/` contains the currently available unsigned Linux x64 DEB and RPM development packages and `CHECKSUMS.txt`. The catalog in `src/content.ts` records each file's exact filename, byte size and SHA-256 hash. Before changing a bundled package, copy the new product build into that folder, update the catalog and checksum file, then check the hashes again in `dist/client/downloads/files/`.

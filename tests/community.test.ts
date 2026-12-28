@@ -16,6 +16,24 @@ beforeEach(() => {
 
 afterEach(() => { globalThis.fetch = originalFetch })
 
+test('public reads work without the posting rate salt while writes fail closed', async () => {
+  delete process.env.COMMUNITY_RATE_SALT
+  let writes = 0
+  globalThis.fetch = async (_input, init) => {
+    if (init?.method === 'POST') writes++
+    return Response.json({ rows: [] })
+  }
+  const read = await community.fetch(new Request('https://panel.example/api/community'))
+  expect(read.status).toBe(200)
+  expect(await read.json()).toEqual({ posts: [] })
+  const write = await community.fetch(new Request('https://panel.example/api/community', {
+    method: 'POST', headers: { origin: 'https://panel.example', 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'post', title: 'Hello world', body: 'A migration experience' }),
+  }))
+  expect(write.status).toBe(503)
+  expect(writes).toBe(0)
+})
+
 test('rejects cross-origin community writes before storage access', async () => {
   globalThis.fetch = async () => { throw new Error('Storage should not be called') }
   const request = new Request('https://panel.example/api/community', {
