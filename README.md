@@ -53,6 +53,8 @@ Before the production deploy, set all variables from `.env.example` in the linke
 
 If the forum or content API returns 503, run `node scripts/repair-forum.mjs` from this repository. It reads the linked Vercel Production configuration into a temporary private directory, verifies the runtime API key against Appwrite, repairs the project/database variables and missing posting rate salt, deploys, and checks both public endpoints. If the key is missing, it prompts in the terminal without echoing it. You can supply a replacement through the `APPWRITE_API_KEY` environment variable. The key needs `rows.read` and `rows.write` scopes for the dedicated project. Temporary files are deleted on exit. Reading public content does not require the posting rate salt; writes require it.
 
+If the Telegram bot is silent, run `node scripts/repair-bot.mjs`. It verifies the token belongs to `@distro_migrator_manager_bot`, configures its Production token and webhook secret, deploys, verifies the webhook route and secret, registers the webhook, and updates the public command menu. Missing tokens are requested without echoing in the terminal. Public help, download, docs, forum and feedback commands work without Appwrite access. Community submissions and moderation still require Appwrite. The repair keeps queued Telegram updates.
+
 ## Downloads and releases
 
 `public/downloads/files/` contains the currently available unsigned Linux x64 DEB and RPM development packages and `CHECKSUMS.txt`. The catalog in `src/content.ts` records each file's exact filename, byte size and SHA-256 hash. Before changing a bundled package, copy the new product build into that folder, update the catalog and checksum file, then check the hashes again in `dist/client/downloads/files/`.

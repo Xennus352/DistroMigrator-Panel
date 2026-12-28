@@ -54,6 +54,31 @@ test('rejects Telegram updates without the webhook secret', async () => {
   expect((await webhook.fetch(request)).status).toBe(401)
 })
 
+test('normal users receive public bot replies even when Appwrite is unavailable', async () => {
+  const sent: Array<{ chat_id: number; text: string }> = []
+  delete process.env.APPWRITE_API_KEY
+  process.env.PUBLIC_SITE_URL = 'https://panel.example'
+  globalThis.fetch = async (input, init) => {
+    expect(String(input)).toContain('api.telegram.org')
+    sent.push(JSON.parse(String(init?.body)))
+    return Response.json({ ok: true })
+  }
+  for (const [index, command] of ['/start', '/help', '/docs', '/feedback', '/download', '/downloads', '/forum', '/community', '/docs@distro_migrator_manager_bot'].entries()) {
+    const response = await webhook.fetch(new Request('https://panel.example/api/telegram/webhook', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': 'test-secret' },
+      body: JSON.stringify({ update_id: 500 + index, message: { from: { id: 98765 }, chat: { id: 98765 }, text: command } }),
+    }))
+    expect(response.status).toBe(200)
+  }
+  expect(sent).toHaveLength(9)
+  expect(sent.every((message) => message.chat_id === 98765)).toBe(true)
+  expect(sent[0].text).not.toContain('Manager commands')
+  expect(sent[2].text).toBe('https://panel.example/docs')
+  expect(sent[3].text).toContain('feedback')
+  expect(sent[4].text).toBe('https://panel.example/downloads')
+  expect(sent[6].text).toBe('https://panel.example/forum')
+})
+
 test('saves a public post and notifies the manager without exposing the API key', async () => {
   const calls: Array<{ url: string; headers: Headers; body: Record<string, unknown> }> = []
   globalThis.fetch = async (input, init) => {

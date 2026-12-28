@@ -9,7 +9,12 @@ type TelegramUpdate = {
 }
 
 const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env
-const site = () => env.PUBLIC_SITE_URL?.replace(/\/$/, '') || ''
+const site = () => env.PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://distro-migrator.vercel.app'
+const publicInfoCommands = new Set(['/start', '/help', '/download', '/downloads', '/docs', '/forum', '/community', '/feedback'])
+
+function messageCommand(message: NonNullable<TelegramUpdate['message']>) {
+  return (message.text?.trim().split(/\s+/, 1)[0] || '').toLowerCase().split('@')[0]
+}
 
 async function send(chatId: number, text: string) {
   await botRequest('sendMessage', { chat_id: chatId, text: text.slice(0, 3900) })
@@ -24,6 +29,7 @@ const help = [
   '/downloads — get the app',
   '/docs — installation and migration guides',
   '/community — open the website community',
+  '/feedback — share feedback or ask for help',
 ].join('\n')
 const managerHelp = [
   'Manager commands (private chat only)',
@@ -52,9 +58,10 @@ async function onMessage(message: NonNullable<TelegramUpdate['message']>) {
   const isManager = String(message.from?.id) === managerChatId() && String(chatId) === managerChatId()
 
   if (command === '/start' || command === '/help') return send(chatId, isManager ? `${help}\n\n${managerHelp}` : help)
-  if (command === '/downloads') return send(chatId, site() ? `${site()}/downloads` : 'Downloads will be available on the DistroMigrator Panel.')
+  if (command === '/downloads' || command === '/download') return send(chatId, `${site()}/downloads`)
   if (command === '/docs') return send(chatId, site() ? `${site()}/docs` : 'Guides will be available on the DistroMigrator Panel.')
-  if (command === '/community') return send(chatId, site() ? `${site()}/forum` : 'The community will be available on the DistroMigrator Panel.')
+  if (command === '/community' || command === '/forum') return send(chatId, `${site()}/forum`)
+  if (command === '/feedback') return send(chatId, `Share feedback or ask for help at ${site()}/forum\nYou can also use /post Title | Your feedback to submit it here.`)
   if (command === '/latest') {
     const posts = (await listPosts()).slice(0, 5)
     return send(chatId, posts.length ? posts.map((post) => `${post.$id} — ${post.title}`).join('\n') : 'No posts yet.')
@@ -148,6 +155,12 @@ export default {
     try {
       const update = await request.json() as TelegramUpdate
       if (typeof update.update_id !== 'number') return new Response('Bad request', { status: 400 })
+      // Informational replies have no storage side effects and remain available
+      // even while Appwrite is down. Telegram may safely retry these replies.
+      if (!update.callback_query && update.message && publicInfoCommands.has(messageCommand(update.message))) {
+        await onMessage(update.message)
+        return Response.json({ ok: true })
+      }
       if (!await claimTelegramUpdate(update.update_id)) return Response.json({ ok: true })
       claimedUpdate = update.update_id
       if (update.callback_query) {
