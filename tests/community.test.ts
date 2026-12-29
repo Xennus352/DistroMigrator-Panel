@@ -55,7 +55,7 @@ test('rejects Telegram updates without the webhook secret', async () => {
 })
 
 test('normal users receive public bot replies even when Appwrite is unavailable', async () => {
-  const sent: Array<{ chat_id: number; text: string }> = []
+  const sent: Array<{ chat_id: number; text: string; parse_mode?: string; reply_markup?: { inline_keyboard?: Array<Array<{ text: string; url?: string; callback_data?: string }>> } }> = []
   delete process.env.APPWRITE_API_KEY
   process.env.PUBLIC_SITE_URL = 'https://panel.example'
   globalThis.fetch = async (input, init) => {
@@ -72,11 +72,21 @@ test('normal users receive public bot replies even when Appwrite is unavailable'
   }
   expect(sent).toHaveLength(9)
   expect(sent.every((message) => message.chat_id === 98765)).toBe(true)
-  expect(sent[0].text).not.toContain('Manager commands')
-  expect(sent[2].text).toBe('https://panel.example/docs')
-  expect(sent[3].text).toContain('feedback')
-  expect(sent[4].text).toBe('https://panel.example/downloads')
-  expect(sent[6].text).toBe('https://panel.example/forum')
+  expect(sent[0].parse_mode).toBe('HTML')
+  expect(sent[0].text).not.toContain('Manager tools')
+  expect(JSON.stringify(sent[0].reply_markup)).toContain('ui:home:my')
+  expect(JSON.stringify(sent[2].reply_markup)).toContain('https://panel.example/docs')
+  expect(sent[3].text.toLowerCase()).toContain('feedback')
+  expect(JSON.stringify(sent[4].reply_markup)).toContain('https://panel.example/downloads')
+  expect(sent[6].text).toContain('https://panel.example/forum')
+
+  // Verify Burmese interactive button switching works without Appwrite
+  const myResponse = await webhook.fetch(new Request('https://panel.example/api/telegram/webhook', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': 'test-secret' },
+    body: JSON.stringify({ update_id: 600, callback_query: { id: 'cb1', from: { id: 98765 }, data: 'ui:home:my', message: { chat: { id: 98765 }, message_id: 42 } } }),
+  }))
+  expect(myResponse.status).toBe(200)
+  expect(sent.some((m) => m.text?.includes('မင်္ဂလာပါ'))).toBe(true)
 })
 
 test('saves a public post and notifies the manager without exposing the API key', async () => {

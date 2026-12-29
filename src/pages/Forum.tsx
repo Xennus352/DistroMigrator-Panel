@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
 import { Button } from '../components/Button'
 import { InfiniteSentinel } from '../components/InfiniteSentinel'
+import { ForumSkeleton } from '../components/LoadingState'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { useLang } from '../lib/i18n'
 import { useRealtimeSync } from '../lib/realtime'
@@ -117,9 +118,12 @@ export function Forum() {
   return (
     <Container className="max-w-[980px]">
       <PageHeader title={copy.title || t('Community', 'အသိုင်းအဝိုင်း')} intro={copy.intro || t('Share a migration experience, ask for help, and report problems directly here.', 'ပြောင်းရွှေ့မှု အတွေ့အကြုံများ မျှဝေပါ၊ အကူအညီ တောင်းပါ၊ ပြဿနာများကို ဒီမှာ တိုင်ကြားပါ။')} />
-      <div className="mb-4 flex items-center gap-2 text-xs text-graphite">
-        <span className={`inline-block size-2 rounded-full ${liveConnected ? 'bg-green-500' : 'bg-amber-400'}`} aria-hidden="true" />
-        <span>{liveConnected ? t('Live sync active with DistroMigrator Panel', 'DistroMigrator Panel နှင့် တိုက်ရိုက် ချိတ်ဆက်ထားသည်') : t('Reconnecting live feed…', 'ပြန်လည်ချိတ်ဆက်နေသည်…')}</span>
+      <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-ink/15 bg-card px-3 py-1.5 text-xs font-medium text-graphite">
+        <span className="relative flex size-2 shrink-0" aria-hidden="true">
+          <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${liveConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+          <span className={`relative inline-flex size-2 rounded-full ${liveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+        </span>
+        <span>{liveConnected ? t('Live sync active with DistroMigrator Panel', 'DistroMigrator Panel နှင့် တိုက်ရိုက် ချိတ်ဆက်ထားသည်') : t('Connecting to live feed…', 'တိုက်ရိုက် ချိတ်ဆက်နေသည်…')}</span>
       </div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter posts">
@@ -152,7 +156,7 @@ export function Forum() {
 
       {error && <p className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
       {notice && <p className="mb-4 rounded-xl border border-green-300 bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
-      {loading ? <p className="text-graphite">{t('Loading community…', 'အသိုင်းအဝိုင်းကို ဖွင့်နေပါသည်…')}</p> : visible.length === 0 ? (
+      {loading ? <ForumSkeleton label={t('Loading community stories…', 'အသိုင်းအဝိုင်း ပို့စ်များကို ဖွင့်နေပါသည်…')} /> : visible.length === 0 ? (
         <Card className="p-8 text-center"><MessageSquare className="mx-auto size-8 text-accent" aria-hidden="true" /><p className="mt-3 text-graphite">{t('No posts in this category yet.', 'ဤအမျိုးအစားတွင် ပို့စ် မရှိသေးပါ။')}</p></Card>
       ) : (
         <div className="grid gap-4">

@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { AdminContentPreview } from '../components/AdminContentPreview'
 import { Button } from '../components/Button'
 import { InfiniteSentinel } from '../components/InfiniteSentinel'
+import { AdminSkeleton } from '../components/LoadingState'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { adminEmail, adminRequest, finishAdminLogin, getAdminAccount, sendAdminCode, signOutAdmin } from '../lib/adminAuth'
 import { useRealtimeSync } from '../lib/realtime'
@@ -366,7 +367,7 @@ export function Admin() {
   const editableContent = useMemo(() => dashboard.content.filter((item) => item.kind !== 'app'), [dashboard.content])
   const managedDownloadCount = useMemo(() => dashboard.content.filter((item) => item.kind === 'download' && item.status === 'published').length, [dashboard.content])
 
-  if (checking) return <Container><p className="py-12 text-graphite">Checking administrator session…</p></Container>
+  if (checking) return <Container className="max-w-[1120px]"><AdminSkeleton label="Verifying administrator session…" /></Container>
   if (!account) return (
     <Container className="max-w-[600px]">
       <PageHeader title="Panel management" intro="Sign in with the administrator email to control DistroMigrator apps, community moderation, and live site content." />

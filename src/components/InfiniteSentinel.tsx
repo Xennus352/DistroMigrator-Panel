@@ -1,5 +1,5 @@
-import { Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { LoadMoreSkeleton } from './LoadingState'
 
 type InfiniteSentinelProps = {
   hasMore: boolean
@@ -50,14 +50,12 @@ export function InfiniteSentinel({
   return (
     <div ref={sentinelRef} className="flex flex-col items-center justify-center gap-2 py-4">
       {loading ? (
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-graphite">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Loading more {label}…
-        </span>
+        <LoadMoreSkeleton label={`Loading more ${label}…`} />
       ) : (
         <button
           type="button"
           onClick={() => callbackRef.current()}
-          className="rounded-full border border-ink/20 bg-card px-4 py-1.5 text-xs font-semibold text-ink hover:border-ink"
+          className="rounded-full border border-ink/20 bg-card px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-ink"
         >
           Load more {label} ({loadedCount}{totalCount ? ` / ${totalCount}` : ''})
         </button>
