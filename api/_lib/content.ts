@@ -88,10 +88,26 @@ export function validateContent(input: Record<string, unknown>) {
   }
   const item = data as Record<string, unknown>
   if (kind === 'app') {
-    if (!['desktop-control', 'release-sync'].includes(slug)) throw new CommunityError(400, 'Unknown app control slug')
+    if (!['desktop-control', 'release-sync', 'download-stats'].includes(slug)) throw new CommunityError(400, 'Unknown app control slug')
     if (slug === 'desktop-control') {
       const normalized = normalizeAppControl({ ...item, updatedAt: new Date().toISOString() })
       return { kind, slug, status, payload: JSON.stringify(normalized) }
+    }
+    if (slug === 'download-stats') {
+      const toCount = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0
+      return {
+        kind,
+        slug,
+        status,
+        payload: JSON.stringify({
+          title: 'Download Statistics',
+          panelClicks: toCount(item.panelClicks),
+          windows: toCount(item.windows),
+          linux: toCount(item.linux),
+          macos: toCount(item.macos),
+          updatedAt: new Date().toISOString(),
+        }),
+      }
     }
     const version = text(item.version, 24)
     if (!semver.test(version)) throw new CommunityError(400, 'Release sync requires a valid semantic version')

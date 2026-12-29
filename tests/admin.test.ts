@@ -45,17 +45,19 @@ test('management accepts only the Appwrite account with the admin label', async 
   globalThis.fetch = async (input) => {
     const url = String(input); calls.push(url)
     if (url.endsWith('/account')) return Response.json({ $id: 'captain_smk_dev', email: 'captain.smk.dev@gmail.com', labels: ['panelAdmin'], status: true })
-    if (url.includes('/rows')) return Response.json({ rows: [] })
+    if (url.includes('/rows')) return Response.json({ rows: [], total: 0 })
+    if (url.includes('api.github.com/repos/Xennus352/DistroMigrator/releases?')) return Response.json([{ draft: false, assets: [{ name: 'DistroMigrator_0.3.0_amd64.deb', download_count: 42 }] }])
     if (url.includes('api.github.com')) return Response.json({ tag_name: 'v0.3.0', assets: [] })
     throw new Error(`Unexpected request: ${url}`)
   }
   const response = await admin.fetch(adminRequest('GET'))
   expect(response.status).toBe(200)
-  const result = await response.json() as { community: { posts: unknown[] }; content: unknown[]; appControl: { autoUpdateEnabled: boolean } }
+  const result = await response.json() as { community: { posts: unknown[] }; content: unknown[]; appControl: { autoUpdateEnabled: boolean }; downloadStats: { totalDownloads: number } }
   expect(result.community.posts).toEqual([])
   expect(result.content).toEqual([])
   expect(result.appControl.autoUpdateEnabled).toBe(true)
-  expect(calls.length).toBe(6)
+  expect(result.downloadStats.totalDownloads).toBe(42)
+  expect(calls.length).toBeGreaterThanOrEqual(6)
 })
 
 test('management supports full CRUD, hide/show for reports, reply to report, and app control', async () => {

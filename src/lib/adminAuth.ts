@@ -51,10 +51,10 @@ export async function signOutAdmin() {
   try { window.localStorage.removeItem(fallbackKey) } catch { /* Browser cookies may still work. */ }
 }
 
-export async function adminRequest(method: 'GET' | 'POST', body?: Record<string, unknown>) {
+export async function adminRequest(method: 'GET' | 'POST', body?: Record<string, unknown>, query = '') {
   const token = await appwrite('/account/jwts', 'POST')
   if (typeof token.jwt !== 'string') throw new Error('Could not verify administrator session')
-  const response = await fetch('/api/admin', {
+  const response = await fetch(`/api/admin${query}`, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token.jwt}` },
     body: body ? JSON.stringify(body) : undefined,

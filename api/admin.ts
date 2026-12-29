@@ -8,6 +8,7 @@ import {
   deleteReply,
   deleteReport,
   moderationData,
+  moderationPage,
   replyToReport,
   setPostVisibility,
   setReplyVisibility,
@@ -17,7 +18,7 @@ import {
   updateReport,
 } from './_lib/community.js'
 import { extractAppControl, listContent, removeContent, saveContent } from './_lib/content.js'
-import { latestRelease } from './releases/latest.js'
+import { downloadStats, latestRelease } from './releases/latest.js'
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 
@@ -28,10 +29,18 @@ export default {
     try {
       const admin = await requireAdmin(request) as { $id?: string; name?: string; email?: string }
       if (request.method === 'GET') {
-        const [community, content, releaseResult] = await Promise.all([
-          moderationData(),
+        const url = new URL(request.url)
+        const feed = url.searchParams.get('feed')
+        if (feed === 'posts' || feed === 'replies' || feed === 'reports') {
+          const limit = Number(url.searchParams.get('limit')) || 25
+          const offset = Number(url.searchParams.get('offset')) || 0
+          return json(await moderationPage(feed, { limit, offset }))
+        }
+        const [community, content, releaseResult, statsResult] = await Promise.all([
+          moderationData(25),
           listContent(),
           latestRelease().catch(() => null),
+          downloadStats().catch(() => ({ totalDownloads: 0, githubDownloads: 0, panelDownloads: 0, byPlatform: { windows: 0, linux: 0, macos: 0 } })),
         ])
         const appControl = extractAppControl(content)
         return json({
@@ -39,6 +48,7 @@ export default {
           content,
           appControl,
           latestRelease: releaseResult,
+          downloadStats: statsResult,
           serverTime: new Date().toISOString(),
         })
       }

@@ -51,7 +51,21 @@ export function useFocusTrap(open: boolean, ref: React.RefObject<HTMLElement | n
   }, [open, ref])
 }
 
-type ModalProps = { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; className?: string }
+type ModalProps = {
+  open: boolean
+  onClose: () => void
+  title: string
+  description?: string
+  children: ReactNode
+  className?: string
+  size?: 'md' | 'lg' | 'xl'
+}
+
+const MODAL_SIZE: Record<NonNullable<ModalProps['size']>, string> = {
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-2xl',
+  xl: 'sm:max-w-4xl lg:max-w-[920px]',
+}
 
 /**
  * Overlays unmount immediately on close. The enter transition is CSS only, so a
@@ -61,13 +75,13 @@ export function Modal(props: ModalProps) {
   return createPortal(props.open ? <ModalPanel {...props} /> : null, document.body)
 }
 
-function ModalPanel({ onClose, title, description, children, className }: ModalProps) {
+function ModalPanel({ onClose, title, description, children, className, size = 'md' }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
   useFocusTrap(true, ref, onClose)
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6">
-      <div aria-hidden="true" className="animate-fade absolute inset-0 bg-ink/40" onClick={onClose} />
+    <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6">
+      <div aria-hidden="true" className="animate-fade absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
       <div
         ref={ref}
         role="dialog"
@@ -75,24 +89,30 @@ function ModalPanel({ onClose, title, description, children, className }: ModalP
         aria-labelledby={`${id}-t`}
         aria-describedby={description ? `${id}-d` : undefined}
         tabIndex={-1}
-        className={cx('paper-grain animate-pop relative max-h-[92svh] w-full overflow-y-auto rounded-t-[var(--radius-lg)] border-[3px] border-ink p-6 shadow-[0_8px_0_0_var(--color-ink)] focus:outline-none sm:max-w-lg sm:rounded-[var(--radius-lg)] sm:p-8', className)}
+        className={cx(
+          'animate-pop relative flex max-h-[90svh] w-full flex-col overflow-hidden rounded-t-2xl border border-ink/20 bg-card text-ink shadow-2xl focus:outline-none sm:rounded-2xl',
+          MODAL_SIZE[size],
+          className,
+        )}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2 id={`${id}-t`} className="font-display text-[2.25rem] leading-none font-black">
+        <div className="flex items-start justify-between gap-4 border-b border-ink/10 px-5 py-4 sm:px-7 sm:py-5">
+          <div className="min-w-0">
+            <h2 id={`${id}-t`} className="font-display text-2xl leading-tight font-bold sm:text-[1.75rem]">
               {title}
             </h2>
             {description && (
-              <p id={`${id}-d`} className="mt-2 text-graphite">
+              <p id={`${id}-d`} className="mt-1 text-sm text-graphite">
                 {description}
               </p>
             )}
           </div>
           <IconButton aria-label="Close" tone="ghost" onClick={onClose}>
-            <X className="size-5" strokeWidth={2.75} />
+            <X className="size-5" strokeWidth={2.5} />
           </IconButton>
         </div>
-        {children}
+        <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-7 sm:py-5">
+          {children}
+        </div>
       </div>
     </div>
   )

@@ -74,12 +74,26 @@ export function Downloads() {
   }).filter(({ artifact }) => isDownloadable(artifact))
 
   const [productRelease, setProductRelease] = useState<Release | null>(null)
+  const [downloadStats, setDownloadStats] = useState<{ totalDownloads: number; byPlatform: { windows: number; linux: number; macos: number } } | null>(null)
+
+  const trackDownload = (platform: DownloadArtifact['platform']) => {
+    try {
+      void fetch('/api/downloads/track', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ platform }),
+        keepalive: true,
+      }).catch(() => undefined)
+    } catch { /* Ignore tracking failure. */ }
+  }
+
   const fetchLatest = useCallback((signal?: AbortSignal) => {
     void fetch('/api/releases/latest', { signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((value) => {
-        const data = value as { release?: Release | null } | null
+        const data = value as { release?: Release | null; stats?: { totalDownloads: number; byPlatform: { windows: number; linux: number; macos: number } } } | null
         if (data?.release?.artifacts?.some(isDownloadable)) setProductRelease(data.release)
+        if (data?.stats && typeof data.stats.totalDownloads === 'number') setDownloadStats(data.stats)
       })
       .catch(() => undefined)
   }, [])
@@ -121,6 +135,29 @@ export function Downloads() {
   return (
     <Container className="max-w-[1040px]">
       <PageHeader title={copy.title || meta.title} intro={copy.intro || t('Windows, Linux, and macOS installers with built-in signed auto-updates.', 'Windows, Linux နှင့် macOS installer များနှင့် signed auto-update ပါဝင်သည်။')} />
+
+      {/* Live total download users counter */}
+      <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 p-4 sm:px-6">
+        <div className="flex items-center gap-3.5">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
+            <Download className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-graphite">{t('Total downloads across all platforms', 'ပလက်ဖောင်းအားလုံး စုစုပေါင်း ဒေါင်းလုဒ်အရေအတွက်')}</p>
+            <p className="font-display text-2xl font-bold text-ink">
+              {downloadStats ? downloadStats.totalDownloads.toLocaleString() : '—'}{' '}
+              <span className="text-sm font-normal text-graphite">{t('downloads', 'ကြိမ်')}</span>
+            </p>
+          </div>
+        </div>
+        {downloadStats && (
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <Tag tone="paper">Windows: {downloadStats.byPlatform.windows.toLocaleString()}</Tag>
+            <Tag tone="paper">Linux: {downloadStats.byPlatform.linux.toLocaleString()}</Tag>
+            <Tag tone="paper">macOS: {downloadStats.byPlatform.macos.toLocaleString()}</Tag>
+          </div>
+        )}
+      </Card>
       <p className="mb-5 text-sm text-graphite">
         {t('All official releases include SHA-256 checksums and signed auto-update feeds.', 'တရားဝင် release အားလုံးတွင် SHA-256 checksum နှင့် signed auto-update ပါဝင်ပါသည်။')}{' '}
         <a href="https://github.com/Xennus352/DistroMigrator/releases/latest/download/CHECKSUMS.txt" className="font-semibold text-accent hover:underline">
@@ -301,6 +338,7 @@ export function Downloads() {
                         {download && artifact.url ? (
                           <a
                             href={artifact.url}
+                            onClick={() => trackDownload(artifact.platform)}
                             className="round inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[0.8125rem] font-semibold text-on-ink transition-transform hover:-translate-y-0.5"
                           >
                             <Download className="size-3.5" aria-hidden="true" />

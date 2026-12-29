@@ -1,4 +1,4 @@
-import { CommunityError, createPost, createReply, createReport, listPosts, rateLimit } from './_lib/community.js'
+import { CommunityError, createPost, createReply, createReport, listPostsPage, rateLimit } from './_lib/community.js'
 import { notifyManager } from './_lib/telegram.js'
 
 const desktopOrigins = new Set([
@@ -33,7 +33,14 @@ export default {
     const origin = request.headers.get('origin')
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(origin) })
     if (request.method === 'GET') {
-      try { return json({ posts: await listPosts() }, 200, origin) } catch (error) { return errorResponse(error, origin) }
+      try {
+        const url = new URL(request.url)
+        const limit = Number(url.searchParams.get('limit')) || 20
+        const offset = Number(url.searchParams.get('offset')) || 0
+        const cat = url.searchParams.get('category') || undefined
+        const page = await listPostsPage({ limit, offset, category: cat })
+        return json(page, 200, origin)
+      } catch (error) { return errorResponse(error, origin) }
     }
     if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin)
     const isDesktop = Boolean(origin && desktopOrigins.has(origin))

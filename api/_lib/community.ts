@@ -138,22 +138,43 @@ export async function rateLimitTelegram(userId: number, action: string, minutes:
   await claimRateLimit(`telegram:${userId}`, action, minutes)
 }
 
-export async function listPosts(): Promise<Array<CommunityPost & { replies: CommunityReply[] }>> {
-  const result = await request<{ rows: CommunityPost[] }>('posts', 'GET', undefined, undefined, [
-    query('equal', 'status', ['visible']), query('orderDesc', '$createdAt'), query('limit', undefined, [50]),
-  ])
-  if (!result.rows.length) return []
+export async function listPostsPage(options: { limit?: number; offset?: number; category?: string } = {}): Promise<{
+  posts: Array<CommunityPost & { replies: CommunityReply[] }>
+  total: number
+  hasMore: boolean
+  nextOffset: number
+}> {
+  const limit = Math.min(50, Math.max(1, Math.floor(options.limit ?? 20)))
+  const offset = Math.max(0, Math.floor(options.offset ?? 0))
+  const queries = [query('equal', 'status', ['visible'])]
+  if (options.category && options.category !== 'all') {
+    queries.push(query('equal', 'category', [category(options.category)]))
+  }
+  queries.push(query('orderDesc', '$createdAt'), query('limit', undefined, [limit]))
+  if (offset > 0) queries.push(query('offset', undefined, [offset]))
+
+  const result = await request<{ rows: CommunityPost[]; total?: number }>('posts', 'GET', undefined, undefined, queries)
+  const total = typeof result.total === 'number' ? result.total : offset + result.rows.length
+  if (!result.rows.length) return { posts: [], total, hasMore: false, nextOffset: offset }
+
   const replies = await request<{ rows: CommunityReply[] }>('replies', 'GET', undefined, undefined, [
     query('equal', 'postId', result.rows.map((row) => row.$id)),
     query('equal', 'status', ['visible']), query('orderAsc', '$createdAt'), query('limit', undefined, [500]),
   ])
-  return result.rows.map((post) => ({
+  const posts = result.rows.map((post) => ({
     ...post,
     author: displayAuthor(post.author, post.$id),
     replies: replies.rows
       .filter((reply) => reply.postId === post.$id)
       .map((reply) => ({ ...reply, author: displayAuthor(reply.author, reply.$id) })),
   }))
+  const nextOffset = offset + result.rows.length
+  return { posts, total, hasMore: nextOffset < total && result.rows.length === limit, nextOffset }
+}
+
+export async function listPosts(): Promise<Array<CommunityPost & { replies: CommunityReply[] }>> {
+  const page = await listPostsPage({ limit: 50, offset: 0 })
+  return page.posts
 }
 
 export async function getPost(id: string) {
@@ -293,13 +314,46 @@ export async function latestReports() {
   return result.rows.filter((report) => report.status !== 'resolved' && report.status !== 'hidden').slice(0, 10)
 }
 
-export async function moderationData() {
+export async function moderationPage(
+  feed: 'posts' | 'replies' | 'reports',
+  options: { limit?: number; offset?: number } = {},
+) {
+  const limit = Math.min(100, Math.max(1, Math.floor(options.limit ?? 25)))
+  const offset = Math.max(0, Math.floor(options.offset ?? 0))
+  const queries = [query('orderDesc', '$createdAt'), query('limit', undefined, [limit])]
+  if (offset > 0) queries.push(query('offset', undefined, [offset]))
+  const result = await request<{ rows: unknown[]; total?: number }>(feed, 'GET', undefined, undefined, queries)
+  const total = typeof result.total === 'number' ? result.total : offset + result.rows.length
+  const nextOffset = offset + result.rows.length
+  return {
+    feed,
+    rows: result.rows,
+    total,
+    hasMore: nextOffset < total && result.rows.length === limit,
+    nextOffset,
+  }
+}
+
+export async function moderationData(limit = 25) {
   const [posts, replies, reports] = await Promise.all([
-    request<{ rows: CommunityPost[] }>('posts', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
-    request<{ rows: CommunityReply[] }>('replies', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
-    request<{ rows: CommunityReport[] }>('reports', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
+    request<{ rows: CommunityPost[]; total?: number }>('posts', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [limit])]),
+    request<{ rows: CommunityReply[]; total?: number }>('replies', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [limit])]),
+    request<{ rows: CommunityReport[]; total?: number }>('reports', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [limit])]),
   ])
-  return { posts: posts.rows, replies: replies.rows, reports: reports.rows }
+  const postsTotal = typeof posts.total === 'number' ? posts.total : posts.rows.length
+  const repliesTotal = typeof replies.total === 'number' ? replies.total : replies.rows.length
+  const reportsTotal = typeof reports.total === 'number' ? reports.total : reports.rows.length
+  return {
+    posts: posts.rows,
+    replies: replies.rows,
+    reports: reports.rows,
+    totals: { posts: postsTotal, replies: repliesTotal, reports: reportsTotal },
+    hasMore: {
+      posts: posts.rows.length < postsTotal,
+      replies: replies.rows.length < repliesTotal,
+      reports: reports.rows.length < reportsTotal,
+    },
+  }
 }
 
 export async function setReplyVisibility(id: string, status: 'visible' | 'hidden') {

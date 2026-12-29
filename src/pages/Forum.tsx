@@ -2,6 +2,7 @@ import { Flag, MessageSquare, MessageSquarePlus, Send } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
 import { Button } from '../components/Button'
+import { InfiniteSentinel } from '../components/InfiniteSentinel'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { useLang } from '../lib/i18n'
 import { useRealtimeSync } from '../lib/realtime'
@@ -24,6 +25,10 @@ export function Forum() {
   const copy = pageCopy(useSiteContent(), 'forum')
   useDocumentTitle(t('Community', 'အသိုင်းအဝိုင်း'))
   const [posts, setPosts] = useState<Post[]>([])
+  const [totalPosts, setTotalPosts] = useState<number>(0)
+  const [hasMore, setHasMore] = useState(false)
+  const [nextOffset, setNextOffset] = useState(0)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [category, setCategory] = useState<Category>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -40,22 +45,40 @@ export function Forum() {
   const [reportId, setReportId] = useState<string | null>(null)
   const [reportReason, setReportReason] = useState('')
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (offset = 0, append = false, activeCategory: Category = category) => {
+    if (append) setLoadingMore(true)
     try {
-      const response = await fetch('/api/community')
+      const params = new URLSearchParams({ limit: '15', offset: String(offset) })
+      if (activeCategory !== 'all') params.set('category', activeCategory)
+      const response = await fetch(`/api/community?${params.toString()}`, { cache: 'no-store' })
       if (!response.ok) throw new Error('Community is temporarily unavailable')
-      const data = await response.json() as { posts?: Post[] }
-      setPosts(Array.isArray(data.posts) ? data.posts : [])
+      const data = await response.json() as { posts?: Post[]; total?: number; hasMore?: boolean; nextOffset?: number }
+      const incoming = Array.isArray(data.posts) ? data.posts : []
+      setPosts((prev) => {
+        if (!append) return incoming
+        const seen = new Set(prev.map((p) => p.$id))
+        return [...prev, ...incoming.filter((p) => !seen.has(p.$id))]
+      })
+      setTotalPosts(typeof data.total === 'number' ? data.total : incoming.length)
+      setHasMore(Boolean(data.hasMore))
+      setNextOffset(typeof data.nextOffset === 'number' ? data.nextOffset : offset + incoming.length)
       setError('')
     } catch {
       setError(t('Community is temporarily unavailable. Please try again later.', 'အသိုင်းအဝိုင်းကို ယာယီ အသုံးမပြုနိုင်ပါ။ နောက်မှ ပြန်ကြိုးစားပါ။'))
     } finally {
       setLoading(false)
+      setLoadingMore(false)
     }
-  }, [t])
+  }, [category, t])
 
-  useEffect(() => { void load() }, [load])
-  const { connected: liveConnected } = useRealtimeSync(useCallback(() => { void load() }, [load]))
+  useEffect(() => {
+    setLoading(true)
+    void load(0, false, category)
+  }, [category, load])
+
+  const { connected: liveConnected } = useRealtimeSync(useCallback(() => {
+    void load(0, false, category)
+  }, [category, load]))
 
   async function submit(payload: Record<string, unknown>) {
     setBusy(true)
@@ -147,6 +170,14 @@ export function Forum() {
               {reportId === post.$id && <form className="mt-3 grid gap-2" onSubmit={(event) => { event.preventDefault(); void submit({ action: 'report', postId: post.$id, reason: reportReason }).then((ok) => { if (ok) { setReportReason(''); setReportId(null) } }) }}><textarea className="min-h-20 rounded-xl border border-ink/25 bg-card p-3" minLength={5} maxLength={500} required placeholder={t('Describe the problem', 'ပြဿနာကို ရေးပါ')} value={reportReason} onChange={(event) => setReportReason(event.target.value)} /><Button type="submit" disabled={busy}>{t('Send report', 'တိုင်ကြားချက် ပို့ရန်')}</Button></form>}
             </Card>
           ))}
+          <InfiniteSentinel
+            hasMore={hasMore}
+            loading={loadingMore}
+            onLoadMore={() => { void load(nextOffset, true, category) }}
+            loadedCount={visible.length}
+            totalCount={totalPosts}
+            label={t('posts', 'ပို့စ်များ')}
+          />
         </div>
       )}
     </Container>

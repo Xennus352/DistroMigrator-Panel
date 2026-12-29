@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 
 import { AdminContentPreview } from '../components/AdminContentPreview'
 import { Button } from '../components/Button'
+import { InfiniteSentinel } from '../components/InfiniteSentinel'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { adminEmail, adminRequest, finishAdminLogin, getAdminAccount, sendAdminCode, signOutAdmin } from '../lib/adminAuth'
 import { useRealtimeSync } from '../lib/realtime'
@@ -75,10 +76,22 @@ type AppControl = {
 }
 
 type Dashboard = {
-  community: { posts: PostItem[]; replies: ReplyItem[]; reports: ReportItem[] }
+  community: {
+    posts: PostItem[]
+    replies: ReplyItem[]
+    reports: ReportItem[]
+    totals?: { posts: number; replies: number; reports: number }
+    hasMore?: { posts: boolean; replies: boolean; reports: boolean }
+  }
   content: ManagedContent[]
   appControl?: AppControl
   latestRelease?: Release | null
+  downloadStats?: {
+    totalDownloads: number
+    githubDownloads: number
+    panelDownloads: number
+    byPlatform: { windows: number; linux: number; macos: number }
+  }
   serverTime?: string
 }
 
@@ -127,6 +140,7 @@ export function Admin() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loadingFeed, setLoadingFeed] = useState<{ posts: boolean; replies: boolean; reports: boolean }>({ posts: false, replies: false, reports: false })
   const [dashboard, setDashboard] = useState<Dashboard>(empty)
   const [tab, setTab] = useState<'apps' | 'community' | 'content'>('apps')
 
@@ -180,6 +194,47 @@ export function Admin() {
       setControl({ ...defaultControl, ...data.appControl })
     }
   }, [])
+
+  const loadMoreFeed = useCallback(async (feed: 'posts' | 'replies' | 'reports') => {
+    if (loadingFeed[feed]) return
+    const currentRows = dashboard.community[feed]
+    setLoadingFeed((prev) => ({ ...prev, [feed]: true }))
+    try {
+      const page = await adminRequest('GET', undefined, `?feed=${feed}&offset=${currentRows.length}&limit=25`) as {
+        rows?: Array<{ $id: string }>
+        total?: number
+        hasMore?: boolean
+      }
+      const incoming = Array.isArray(page.rows) ? page.rows : []
+      setDashboard((prev) => {
+        const existing = prev.community[feed]
+        const seen = new Set(existing.map((row) => row.$id))
+        const merged = [...existing, ...incoming.filter((row) => !seen.has(row.$id))]
+        return {
+          ...prev,
+          community: {
+            ...prev.community,
+            [feed]: merged,
+            totals: {
+              posts: prev.community.totals?.posts ?? prev.community.posts.length,
+              replies: prev.community.totals?.replies ?? prev.community.replies.length,
+              reports: prev.community.totals?.reports ?? prev.community.reports.length,
+              [feed]: typeof page.total === 'number' ? page.total : merged.length,
+            },
+            hasMore: {
+              posts: prev.community.hasMore?.posts ?? false,
+              replies: prev.community.hasMore?.replies ?? false,
+              reports: prev.community.hasMore?.reports ?? false,
+              [feed]: Boolean(page.hasMore),
+            },
+          },
+        }
+      })
+    } catch { /* Keep existing loaded rows. */ }
+    finally {
+      setLoadingFeed((prev) => ({ ...prev, [feed]: false }))
+    }
+  }, [dashboard.community, loadingFeed])
 
   useEffect(() => {
     void getAdminAccount().then(async (value) => {
@@ -516,13 +571,17 @@ export function Admin() {
 
             <Card className="p-5">
               <h3 className="font-display text-base font-bold">Connected Ecosystem Overview</h3>
-              <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+              <div className="mt-3 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+                <div className="rounded-xl border border-accent/25 bg-accent-soft/40 p-3">
+                  <p className="font-display text-2xl font-bold text-accent">{(dashboard.downloadStats?.totalDownloads ?? 0).toLocaleString()}</p>
+                  <p className="text-xs font-semibold text-graphite">Total Downloads</p>
+                </div>
                 <div className="rounded-xl border border-ink/10 bg-paper p-3">
-                  <p className="font-display text-2xl font-bold">{dashboard.community.posts.length}</p>
+                  <p className="font-display text-2xl font-bold">{dashboard.community.totals?.posts ?? dashboard.community.posts.length}</p>
                   <p className="text-xs text-graphite">Posts</p>
                 </div>
                 <div className="rounded-xl border border-ink/10 bg-paper p-3">
-                  <p className="font-display text-2xl font-bold">{dashboard.community.replies.length}</p>
+                  <p className="font-display text-2xl font-bold">{dashboard.community.totals?.replies ?? dashboard.community.replies.length}</p>
                   <p className="text-xs text-graphite">Replies</p>
                 </div>
                 <div className="rounded-xl border border-ink/10 bg-paper p-3">
@@ -530,6 +589,13 @@ export function Admin() {
                   <p className="text-xs text-graphite">Open Reports</p>
                 </div>
               </div>
+              {dashboard.downloadStats && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-paper px-3 py-2 text-xs text-graphite">
+                  <span>Windows: <strong className="text-ink">{dashboard.downloadStats.byPlatform.windows.toLocaleString()}</strong></span>
+                  <span>Linux: <strong className="text-ink">{dashboard.downloadStats.byPlatform.linux.toLocaleString()}</strong></span>
+                  <span>macOS: <strong className="text-ink">{dashboard.downloadStats.byPlatform.macos.toLocaleString()}</strong></span>
+                </div>
+              )}
             </Card>
           </div>
         </div>
@@ -776,6 +842,14 @@ export function Admin() {
                     </Card>
                   )
                 })}
+                <InfiniteSentinel
+                  hasMore={Boolean(dashboard.community.hasMore?.reports)}
+                  loading={loadingFeed.reports}
+                  onLoadMore={() => { void loadMoreFeed('reports') }}
+                  loadedCount={dashboard.community.reports.length}
+                  totalCount={dashboard.community.totals?.reports}
+                  label="reports"
+                />
               </div>
             </section>
           )}
@@ -905,6 +979,14 @@ export function Admin() {
                     </Card>
                   )
                 })}
+                <InfiniteSentinel
+                  hasMore={Boolean(dashboard.community.hasMore?.posts)}
+                  loading={loadingFeed.posts}
+                  onLoadMore={() => { void loadMoreFeed('posts') }}
+                  loadedCount={dashboard.community.posts.length}
+                  totalCount={dashboard.community.totals?.posts}
+                  label="posts"
+                />
               </div>
             </section>
           )}
@@ -995,6 +1077,14 @@ export function Admin() {
                     </Card>
                   )
                 })}
+                <InfiniteSentinel
+                  hasMore={Boolean(dashboard.community.hasMore?.replies)}
+                  loading={loadingFeed.replies}
+                  onLoadMore={() => { void loadMoreFeed('replies') }}
+                  loadedCount={dashboard.community.replies.length}
+                  totalCount={dashboard.community.totals?.replies}
+                  label="replies"
+                />
               </div>
             </section>
           )}

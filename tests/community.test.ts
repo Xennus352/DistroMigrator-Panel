@@ -25,7 +25,7 @@ test('public reads work without the posting rate salt while writes fail closed',
   }
   const read = await community.fetch(new Request('https://panel.example/api/community'))
   expect(read.status).toBe(200)
-  expect(await read.json()).toEqual({ posts: [] })
+  expect(await read.json()).toMatchObject({ posts: [], total: 0, hasMore: false, nextOffset: 0 })
   const write = await community.fetch(new Request('https://panel.example/api/community', {
     method: 'POST', headers: { origin: 'https://panel.example', 'content-type': 'application/json' },
     body: JSON.stringify({ action: 'post', title: 'Hello world', body: 'A migration experience' }),
