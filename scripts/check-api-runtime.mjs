@@ -26,7 +26,7 @@ async function emit(directory) {
 try {
   await fs.writeFile(path.join(output, 'package.json'), '{"type":"module"}')
   await emit('api')
-  for (const entry of ['admin', 'community', 'content', 'desktop', 'releases/latest', 'telegram/webhook']) {
+  for (const entry of ['admin', 'community', 'content', 'desktop', 'realtime', 'releases/latest', 'releases/sync', 'telegram/webhook']) {
     const { default: handler } = await import(pathToFileURL(path.join(output, `api/${entry}.js`)).href)
     if (typeof handler?.fetch !== 'function') throw new Error(`${entry} has no fetch handler`)
   }

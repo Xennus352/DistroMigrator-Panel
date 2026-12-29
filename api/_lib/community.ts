@@ -1,4 +1,6 @@
 export type Category = 'general' | 'linux' | 'windows' | 'help' | 'experience'
+export type SourceKind = 'web' | 'telegram' | 'desktop' | 'admin'
+export type ReportStatus = 'open' | 'resolved' | 'hidden'
 export type CommunityPost = {
   $id: string
   $createdAt: string
@@ -7,7 +9,7 @@ export type CommunityPost = {
   author: string
   category: Category
   status: 'visible' | 'hidden'
-  source: 'web' | 'telegram'
+  source: SourceKind
 }
 export type CommunityReply = {
   $id: string
@@ -16,7 +18,16 @@ export type CommunityReply = {
   body: string
   author: string
   status: 'visible' | 'hidden'
-  source: 'web' | 'telegram'
+  source: SourceKind
+}
+export type CommunityReport = {
+  $id: string
+  $createdAt: string
+  postId: string
+  reason: string
+  reporter: string
+  source?: SourceKind
+  status?: ReportStatus
 }
 
 type Env = Record<string, string | undefined>
@@ -68,6 +79,40 @@ export function clean(value: unknown, max: number): string {
   return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : ''
 }
 
+const CUTE_ADJECTIVES = ['Minty', 'Cozy', 'Pixel', 'Cloud', 'Starry', 'Frosty', 'Velvet', 'Breezy', 'Honey', 'Sunny', 'Mochi', 'Lucky']
+const CUTE_ANIMALS = [
+  '🐧 Penguin',
+  '🦊 Fox',
+  '🐼 Panda',
+  '🦦 Otter',
+  '🐱 Cat',
+  '🐰 Bunny',
+  '🦉 Owl',
+  '🐬 Dolphin',
+  '🐻 Bear',
+  '🐨 Koala',
+  '🐥 Chick',
+  '🦋 Moth',
+]
+
+export function cuteNickname(seed?: string): string {
+  const s = seed || crypto.randomUUID()
+  let h = 0
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0
+  const adj = CUTE_ADJECTIVES[h % CUTE_ADJECTIVES.length]
+  const animal = CUTE_ANIMALS[(h >>> 4) % CUTE_ANIMALS.length]
+  const [emoji, name] = animal.split(' ')
+  return `${emoji} ${adj} ${name}`
+}
+
+export function displayAuthor(author: string, seed?: string): string {
+  const cleaned = clean(author, 60)
+  if (!cleaned || cleaned.toLowerCase() === 'guest' || cleaned.toLowerCase() === 'anonymous') {
+    return cuteNickname(seed)
+  }
+  return cleaned
+}
+
 export function category(value: unknown): Category {
   return value === 'linux' || value === 'windows' || value === 'help' || value === 'experience' ? value : 'general'
 }
@@ -102,45 +147,131 @@ export async function listPosts(): Promise<Array<CommunityPost & { replies: Comm
     query('equal', 'postId', result.rows.map((row) => row.$id)),
     query('equal', 'status', ['visible']), query('orderAsc', '$createdAt'), query('limit', undefined, [500]),
   ])
-  return result.rows.map((post) => ({ ...post, replies: replies.rows.filter((reply) => reply.postId === post.$id) }))
+  return result.rows.map((post) => ({
+    ...post,
+    author: displayAuthor(post.author, post.$id),
+    replies: replies.rows
+      .filter((reply) => reply.postId === post.$id)
+      .map((reply) => ({ ...reply, author: displayAuthor(reply.author, reply.$id) })),
+  }))
 }
 
 export async function getPost(id: string) {
   return request<CommunityPost>('posts', 'GET', id)
 }
 
-export async function createPost(input: { title: unknown; body: unknown; author: unknown; category: unknown; source: 'web' | 'telegram' }) {
+export async function createPost(input: { title: unknown; body: unknown; author: unknown; category: unknown; source: SourceKind; status?: 'visible' | 'hidden' }) {
   const title = clean(input.title, 120)
   const body = clean(input.body, 3000)
-  const author = clean(input.author, 60) || 'Guest'
+  const rowId = crypto.randomUUID().replace(/-/g, '')
+  const author = input.source === 'admin'
+    ? (clean(input.author, 60) || 'DistroMigrator Admin')
+    : displayAuthor(clean(input.author, 60), rowId)
   if (title.length < 4 || body.length < 10) throw new CommunityError(400, 'Add a title and at least 10 characters of experience')
+  const status = input.status === 'hidden' ? 'hidden' : 'visible'
   return request<CommunityPost>('posts', 'POST', undefined, {
-    rowId: crypto.randomUUID().replace(/-/g, ''),
-    data: { title, body, author, category: category(input.category), status: 'visible', source: input.source },
+    rowId,
+    data: { title, body, author, category: category(input.category), status, source: input.source },
   })
 }
 
-export async function createReply(input: { postId: string; body: unknown; author: unknown; source: 'web' | 'telegram' }) {
+export async function updatePost(id: string, input: { title?: unknown; body?: unknown; author?: unknown; category?: unknown; status?: unknown }) {
+  const patch: Record<string, unknown> = {}
+  if (input.title !== undefined) {
+    const title = clean(input.title, 120)
+    if (title.length < 4) throw new CommunityError(400, 'Title must be at least 4 characters')
+    patch.title = title
+  }
+  if (input.body !== undefined) {
+    const body = clean(input.body, 3000)
+    if (body.length < 10) throw new CommunityError(400, 'Body must be at least 10 characters')
+    patch.body = body
+  }
+  if (input.author !== undefined) {
+    const author = clean(input.author, 60)
+    if (author) patch.author = author
+  }
+  if (input.category !== undefined) patch.category = category(input.category)
+  if (input.status === 'visible' || input.status === 'hidden') patch.status = input.status
+  if (!Object.keys(patch).length) throw new CommunityError(400, 'No fields to update')
+  return request<CommunityPost>('posts', 'PATCH', id, { data: patch })
+}
+
+export async function deletePost(id: string) {
+  return request('posts', 'DELETE', id)
+}
+
+export async function createReply(input: { postId: string; body: unknown; author: unknown; source: SourceKind; status?: 'visible' | 'hidden'; allowHiddenPost?: boolean }) {
   const post = await getPost(input.postId)
-  if (post.status !== 'visible') throw new CommunityError(404, 'Post not found')
+  if (!input.allowHiddenPost && post.status !== 'visible') throw new CommunityError(404, 'Post not found')
   const body = clean(input.body, 1500)
   if (body.length < 2) throw new CommunityError(400, 'Reply is too short')
+  const rowId = crypto.randomUUID().replace(/-/g, '')
+  const author = input.source === 'admin'
+    ? (clean(input.author, 60) || 'DistroMigrator Admin')
+    : displayAuthor(clean(input.author, 60), rowId)
+  const status = input.status === 'hidden' ? 'hidden' : 'visible'
   return request<CommunityReply>('replies', 'POST', undefined, {
-    rowId: crypto.randomUUID().replace(/-/g, ''),
-    data: { postId: post.$id, body, author: clean(input.author, 60) || 'Guest', status: 'visible', source: input.source },
+    rowId,
+    data: { postId: post.$id, body, author, status, source: input.source },
   })
 }
 
-export async function createReport(input: { postId: string; reason: unknown; reporter: unknown; source: 'web' | 'telegram' }) {
+export async function updateReply(id: string, input: { body?: unknown; author?: unknown; status?: unknown }) {
+  const patch: Record<string, unknown> = {}
+  if (input.body !== undefined) {
+    const body = clean(input.body, 1500)
+    if (body.length < 2) throw new CommunityError(400, 'Reply is too short')
+    patch.body = body
+  }
+  if (input.author !== undefined) {
+    const author = clean(input.author, 60)
+    if (author) patch.author = author
+  }
+  if (input.status === 'visible' || input.status === 'hidden') patch.status = input.status
+  if (!Object.keys(patch).length) throw new CommunityError(400, 'No fields to update')
+  return request<CommunityReply>('replies', 'PATCH', id, { data: patch })
+}
+
+export async function deleteReply(id: string) {
+  return request('replies', 'DELETE', id)
+}
+
+export async function createReport(input: { postId: string; reason: unknown; reporter: unknown; source: SourceKind; status?: ReportStatus; allowHiddenPost?: boolean }) {
   const post = await getPost(input.postId)
-  if (post.status !== 'visible') throw new CommunityError(404, 'Post not found')
+  if (!input.allowHiddenPost && post.status !== 'visible') throw new CommunityError(404, 'Post not found')
   const reason = clean(input.reason, 500)
   if (reason.length < 5) throw new CommunityError(400, 'Describe the problem in at least 5 characters')
-  const report = await request<{ $id: string }>('reports', 'POST', undefined, {
+  const status: ReportStatus = input.status === 'resolved' || input.status === 'hidden' ? input.status : 'open'
+  const report = await request<CommunityReport>('reports', 'POST', undefined, {
     rowId: crypto.randomUUID().replace(/-/g, ''),
-    data: { postId: post.$id, reason, reporter: clean(input.reporter, 60) || 'Anonymous', source: input.source },
+    data: { postId: post.$id, reason, reporter: clean(input.reporter, 60) || 'Anonymous', source: input.source, status },
   })
   return { report, post }
+}
+
+export async function getReport(id: string) {
+  return request<CommunityReport>('reports', 'GET', id)
+}
+
+export async function updateReport(id: string, input: { reason?: unknown; reporter?: unknown; status?: unknown }) {
+  const patch: Record<string, unknown> = {}
+  if (input.reason !== undefined) {
+    const reason = clean(input.reason, 500)
+    if (reason.length < 5) throw new CommunityError(400, 'Reason must be at least 5 characters')
+    patch.reason = reason
+  }
+  if (input.reporter !== undefined) {
+    const reporter = clean(input.reporter, 60)
+    if (reporter) patch.reporter = reporter
+  }
+  if (input.status === 'open' || input.status === 'resolved' || input.status === 'hidden') patch.status = input.status
+  if (!Object.keys(patch).length) throw new CommunityError(400, 'No fields to update')
+  return request<CommunityReport>('reports', 'PATCH', id, { data: patch })
+}
+
+export async function deleteReport(id: string) {
+  return request('reports', 'DELETE', id)
 }
 
 export async function setPostVisibility(id: string, status: 'visible' | 'hidden') {
@@ -156,17 +287,17 @@ export async function communityCounts() {
 }
 
 export async function latestReports() {
-  const result = await request<{ rows: Array<{ $id: string; $createdAt: string; postId: string; reason: string; status?: string }> }>('reports', 'GET', undefined, undefined, [
+  const result = await request<{ rows: CommunityReport[] }>('reports', 'GET', undefined, undefined, [
     query('orderDesc', '$createdAt'), query('limit', undefined, [50]),
   ])
-  return result.rows.filter((report) => report.status !== 'resolved').slice(0, 10)
+  return result.rows.filter((report) => report.status !== 'resolved' && report.status !== 'hidden').slice(0, 10)
 }
 
 export async function moderationData() {
   const [posts, replies, reports] = await Promise.all([
     request<{ rows: CommunityPost[] }>('posts', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
     request<{ rows: CommunityReply[] }>('replies', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
-    request<{ rows: Array<{ $id: string; $createdAt: string; postId: string; reason: string; reporter: string; status?: string }> }>('reports', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
+    request<{ rows: CommunityReport[] }>('reports', 'GET', undefined, undefined, [query('orderDesc', '$createdAt'), query('limit', undefined, [100])]),
   ])
   return { posts: posts.rows, replies: replies.rows, reports: reports.rows }
 }
@@ -175,8 +306,21 @@ export async function setReplyVisibility(id: string, status: 'visible' | 'hidden
   return request<CommunityReply>('replies', 'PATCH', id, { data: { status } })
 }
 
-export async function setReportStatus(id: string, status: 'open' | 'resolved') {
-  return request('reports', 'PATCH', id, { data: { status } })
+export async function setReportStatus(id: string, status: ReportStatus) {
+  return request<CommunityReport>('reports', 'PATCH', id, { data: { status } })
+}
+
+export async function replyToReport(reportId: string, input: { body: unknown; author?: unknown; resolve?: boolean }) {
+  const report = await getReport(reportId)
+  const reply = await createReply({
+    postId: report.postId,
+    body: input.body,
+    author: input.author || 'DistroMigrator Admin',
+    source: 'admin',
+    allowHiddenPost: true,
+  })
+  const updatedReport = input.resolve ? await setReportStatus(reportId, 'resolved') : report
+  return { reply, report: updatedReport }
 }
 
 export async function claimTelegramUpdate(updateId: number) {

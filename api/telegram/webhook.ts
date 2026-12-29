@@ -1,4 +1,4 @@
-import { CommunityError, claimTelegramUpdate, communityCounts, createPost, createReply, createReport, latestReports, listPosts, moderationData, rateLimitTelegram, releaseTelegramUpdate, setPostVisibility, setReplyVisibility, setReportStatus } from '../_lib/community.js'
+import { CommunityError, claimTelegramUpdate, communityCounts, createPost, createReply, createReport, displayAuthor, latestReports, listPosts, moderationData, rateLimitTelegram, releaseTelegramUpdate, setPostVisibility, setReplyVisibility, setReportStatus } from '../_lib/community.js'
 import { listContent, removeContent, saveContent } from '../_lib/content.js'
 import { botRequest, managerChatId, notifyManager, webhookSecret } from '../_lib/telegram.js'
 
@@ -62,9 +62,15 @@ async function onMessage(message: NonNullable<TelegramUpdate['message']>) {
   if (command === '/docs') return send(chatId, site() ? `${site()}/docs` : 'Guides will be available on the DistroMigrator Panel.')
   if (command === '/community' || command === '/forum') return send(chatId, `${site()}/forum`)
   if (command === '/feedback') return send(chatId, `Share feedback or ask for help at ${site()}/forum\nYou can also use /post Title | Your feedback to submit it here.`)
-  if (command === '/latest') {
+  if (command === '/latest' || command === '/last') {
     const posts = (await listPosts()).slice(0, 5)
-    return send(chatId, posts.length ? posts.map((post) => `${post.$id} — ${post.title}`).join('\n') : 'No posts yet.')
+    if (!posts.length) return send(chatId, 'No stories yet. Share the first one with /post Title | Your experience')
+    const lines = posts.map((post, idx) => {
+      const nick = displayAuthor(post.author, post.$id)
+      const snippet = post.body.length > 90 ? `${post.body.slice(0, 87)}...` : post.body
+      return `${idx + 1}. ${post.title}\n   by ${nick}\n   ${snippet}`
+    })
+    return send(chatId, `✨ Latest Community Stories\n\n${lines.join('\n\n')}\n\n🌐 ${site()}/forum`)
   }
   if (command === '/post') {
     const divider = args.indexOf('|')

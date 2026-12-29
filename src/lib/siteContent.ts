@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useRealtimeSync } from './realtime'
 
 export type ManagedContent = {
   $id: string
-  kind: 'page' | 'guide' | 'download'
+  kind: 'page' | 'guide' | 'download' | 'app'
   slug: string
   status: 'draft' | 'published'
   data: Record<string, unknown>
@@ -10,16 +11,26 @@ export type ManagedContent = {
 
 export function useSiteContent() {
   const [items, setItems] = useState<ManagedContent[]>([])
-  useEffect(() => {
-    const controller = new AbortController()
-    void fetch('/api/content', { signal: controller.signal })
+
+  const refresh = useCallback((signal?: AbortSignal) => {
+    void fetch('/api/content', { signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result: { items?: ManagedContent[] } | null) => {
         if (Array.isArray(result?.items)) setItems(result.items)
       })
       .catch(() => undefined)
-    return () => controller.abort()
   }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    refresh(controller.signal)
+    return () => controller.abort()
+  }, [refresh])
+
+  useRealtimeSync(useCallback(() => {
+    refresh()
+  }, [refresh]))
+
   return items
 }
 

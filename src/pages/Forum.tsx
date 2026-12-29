@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button } from '../components/Button'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { useLang } from '../lib/i18n'
+import { useRealtimeSync } from '../lib/realtime'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { pageCopy, useSiteContent } from '../lib/siteContent'
 
@@ -54,6 +55,7 @@ export function Forum() {
   }, [t])
 
   useEffect(() => { void load() }, [load])
+  const { connected: liveConnected } = useRealtimeSync(useCallback(() => { void load() }, [load]))
 
   async function submit(payload: Record<string, unknown>) {
     setBusy(true)
@@ -92,6 +94,10 @@ export function Forum() {
   return (
     <Container className="max-w-[980px]">
       <PageHeader title={copy.title || t('Community', 'အသိုင်းအဝိုင်း')} intro={copy.intro || t('Share a migration experience, ask for help, and report problems directly here.', 'ပြောင်းရွှေ့မှု အတွေ့အကြုံများ မျှဝေပါ၊ အကူအညီ တောင်းပါ၊ ပြဿနာများကို ဒီမှာ တိုင်ကြားပါ။')} />
+      <div className="mb-4 flex items-center gap-2 text-xs text-graphite">
+        <span className={`inline-block size-2 rounded-full ${liveConnected ? 'bg-green-500' : 'bg-amber-400'}`} aria-hidden="true" />
+        <span>{liveConnected ? t('Live sync active with DistroMigrator Panel', 'DistroMigrator Panel နှင့် တိုက်ရိုက် ချိတ်ဆက်ထားသည်') : t('Reconnecting live feed…', 'ပြန်လည်ချိတ်ဆက်နေသည်…')}</span>
+      </div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter posts">
           {categories.map((item) => (

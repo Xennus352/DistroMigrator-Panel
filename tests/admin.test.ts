@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import admin from '../api/admin'
 import content from '../api/content'
 import desktop from '../api/desktop'
+import realtime from '../api/realtime'
 import { validateContent } from '../api/_lib/content'
 import webhook from '../api/telegram/webhook'
 
@@ -45,14 +46,57 @@ test('management accepts only the Appwrite account with the admin label', async 
     const url = String(input); calls.push(url)
     if (url.endsWith('/account')) return Response.json({ $id: 'captain_smk_dev', email: 'captain.smk.dev@gmail.com', labels: ['panelAdmin'], status: true })
     if (url.includes('/rows')) return Response.json({ rows: [] })
+    if (url.includes('api.github.com')) return Response.json({ tag_name: 'v0.3.0', assets: [] })
     throw new Error(`Unexpected request: ${url}`)
   }
   const response = await admin.fetch(adminRequest('GET'))
   expect(response.status).toBe(200)
-  const result = await response.json() as { community: { posts: unknown[] }; content: unknown[] }
+  const result = await response.json() as { community: { posts: unknown[] }; content: unknown[]; appControl: { autoUpdateEnabled: boolean } }
   expect(result.community.posts).toEqual([])
   expect(result.content).toEqual([])
-  expect(calls.length).toBe(5)
+  expect(result.appControl.autoUpdateEnabled).toBe(true)
+  expect(calls.length).toBe(6)
+})
+
+test('management supports full CRUD, hide/show for reports, reply to report, and app control', async () => {
+  const methods: string[] = []
+  globalThis.fetch = async (input, init) => {
+    const url = String(input)
+    const method = init?.method || 'GET'
+    methods.push(`${method} ${url}`)
+    if (url.endsWith('/account')) return Response.json({ $id: 'captain_smk_dev', email: 'captain.smk.dev@gmail.com', labels: ['panelAdmin'], status: true })
+    if (url.includes('/reports/rows/rep1') && method === 'GET') return Response.json({ $id: 'rep1', postId: 'post1', reason: 'Spam', reporter: 'User', status: 'open' })
+    if (url.includes('/posts/rows/post1') && method === 'GET') return Response.json({ $id: 'post1', title: 'Test', body: 'Long enough body text', author: 'User', category: 'general', status: 'visible', source: 'web' })
+    if (method === 'DELETE') return new Response(null, { status: 204 })
+    return Response.json({ $id: 'ok', status: 'hidden' })
+  }
+
+  // Hide report
+  expect((await admin.fetch(adminRequest('POST', { action: 'reportStatus', id: 'rep1', status: 'hidden' }))).status).toBe(200)
+  // Reply to report & resolve
+  expect((await admin.fetch(adminRequest('POST', { action: 'replyToReport', id: 'rep1', body: 'Investigated and fixed.', resolve: true }))).status).toBe(201)
+  // Update & delete post
+  expect((await admin.fetch(adminRequest('POST', { action: 'updatePost', id: 'post1', title: 'Updated Title' }))).status).toBe(200)
+  expect((await admin.fetch(adminRequest('POST', { action: 'deletePost', id: 'post1' }))).status).toBe(200)
+  // Save desktop app control
+  expect((await admin.fetch(adminRequest('POST', { action: 'saveAppControl', data: { autoUpdateEnabled: true, minSupportedVersion: '0.2.0', recommendedVersion: '0.3.0', announcementTitle: 'Live update' } }))).status).toBe(200)
+  expect(methods.some((m) => m.startsWith('DELETE '))).toBe(true)
+})
+
+test('realtime endpoint returns live desktop & community state with CORS', async () => {
+  globalThis.fetch = async (input) => {
+    const url = String(input)
+    if (url.includes('/site_content/rows')) return Response.json({ rows: [] })
+    if (url.includes('/posts/rows') || url.includes('/reports/rows')) return Response.json({ total: 3, rows: [] })
+    if (url.includes('api.github.com')) return Response.json({ tag_name: 'v0.3.0', assets: [] })
+    throw new Error(`Unexpected request: ${url}`)
+  }
+  const response = await realtime.fetch(new Request('https://panel.example/api/realtime'))
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*')
+  const data = await response.json() as { revision: string; community: { posts: number; reports: number } }
+  expect(data.revision.length).toBeGreaterThan(0)
+  expect(data.community).toEqual({ posts: 3, reports: 3 })
 })
 
 test('content API returns only published entries', async () => {

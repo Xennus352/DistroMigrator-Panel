@@ -4,12 +4,12 @@
   checksum or size is valid. Local build artifacts stay visible as local-only.
 */
 
-export type ArtifactFormat = 'exe' | 'msi' | 'deb' | 'rpm' | 'appimage'
+export type ArtifactFormat = 'exe' | 'msi' | 'deb' | 'rpm' | 'appimage' | 'dmg'
 
 export type DownloadArtifact = {
   id: string
-  platform: 'windows' | 'linux'
-  architecture: 'x64'
+  platform: 'windows' | 'linux' | 'macos'
+  architecture: 'x64' | 'arm64' | 'universal'
   format: ArtifactFormat
   filename: string
   availability: 'local-only' | 'published'
@@ -31,11 +31,15 @@ const SHA256 = /^[a-f0-9]{64}$/
 const SITE_DOWNLOAD = /^\/downloads\/files\/[A-Za-z0-9._-]+$/
 const validUrl = (url: string) => url.startsWith('https://') || SITE_DOWNLOAD.test(url)
 const EXTENSIONS: Record<ArtifactFormat, string> = {
-  exe: '.exe', msi: '.msi', deb: '.deb', rpm: '.rpm', appimage: '.AppImage',
+  exe: '.exe', msi: '.msi', deb: '.deb', rpm: '.rpm', appimage: '.AppImage', dmg: '.dmg',
 }
 
 function matchesArtifact(a: DownloadArtifact) {
-  const expectedPlatform = a.format === 'exe' || a.format === 'msi' ? 'windows' : 'linux'
+  const expectedPlatform = a.format === 'exe' || a.format === 'msi'
+    ? 'windows'
+    : a.format === 'dmg'
+      ? 'macos'
+      : 'linux'
   if (a.platform !== expectedPlatform || !a.filename.endsWith(EXTENSIONS[a.format])) return false
   if (!a.url || !validUrl(a.url)) return false
   try {
