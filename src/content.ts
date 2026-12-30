@@ -304,72 +304,8 @@ export const downloadsPage = {
   verifiedNote: 'An asset appears as a download only when its site file or HTTPS URL, SHA-256 checksum and size have been verified.',
 } as const
 
-const LOCAL_NOTES = [
-  'Scan installed packages through supported package managers.',
-  'Export a readable Markdown backup with structured JSON blocks.',
-          'Import a backup and preview the install plan before anything is installed.',
-  'Contains signed-update checking code; a published update feed is still required.',
-]
-
-/** Bundled site assets are copied from the product's native build output. */
-export const releases: Release[] = [
-  {
-    version: '0.1.0',
-    channel: 'development',
-    publishedAt: '2026-12-27',
-    notes: LOCAL_NOTES,
-    artifacts: [
-      {
-        id: 'win-x64-exe',
-        platform: 'windows',
-        architecture: 'x64',
-        format: 'exe',
-        filename: 'DistroMigrator_0.1.0_x64-setup.exe',
-        availability: 'local-only',
-        url: null,
-        sha256: null,
-        sizeBytes: null,
-        signing: 'unsigned',
-      },
-      {
-        id: 'linux-amd64-deb',
-        platform: 'linux',
-        architecture: 'x64',
-        format: 'deb',
-        filename: 'DistroMigrator_0.1.0_amd64.deb',
-        availability: 'published',
-        url: '/downloads/files/DistroMigrator_0.1.0_amd64.deb',
-        sha256: '6263344dfd8301b9efb23c04aeedb950aa1f557f87f3e55eac1687283e13fdf1',
-        sizeBytes: 6316878,
-        signing: 'unsigned',
-      },
-      {
-        id: 'linux-amd64-appimage',
-        platform: 'linux',
-        architecture: 'x64',
-        format: 'appimage',
-        filename: 'DistroMigrator_0.1.0_amd64.AppImage',
-        availability: 'local-only',
-        url: null,
-        sha256: null,
-        sizeBytes: null,
-        signing: 'unsigned',
-      },
-      {
-        id: 'linux-x86-64-rpm',
-        platform: 'linux',
-        architecture: 'x64',
-        format: 'rpm',
-        filename: 'DistroMigrator-0.1.0-1.x86_64.rpm',
-        availability: 'published',
-        url: '/downloads/files/DistroMigrator-0.1.0-1.x86_64.rpm',
-        sha256: '8d0d118be03b08dcf73637cd9ad15fc410cfb528ebaa3c8aa1481c1ee252e4c3',
-        sizeBytes: 6321856,
-        signing: 'unsigned',
-      },
-    ],
-  },
-]
+/** Live production releases are served dynamically from /api/releases/latest. */
+export const releases: Release[] = []
 
 export const changelog = {
   title: 'Changelog',

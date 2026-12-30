@@ -6,7 +6,6 @@ import { Callout } from '../components/Callout'
 import { CopyButton } from '../components/CopyButton'
 import { ArchIcon, ArtifactOsBadge, DebianIcon, FedoraIcon, UbuntuIcon, WindowsIcon, formatDistroHint } from '../components/OsIcons'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
-import { releases as bundledReleases } from '../content'
 import { pageMeta } from '../content/i18n'
 import { useLang } from '../lib/i18n'
 import { useRealtimeSync } from '../lib/realtime'
@@ -108,17 +107,7 @@ export function Downloads() {
   useRealtimeSync(useCallback(() => { fetchLatest() }, [fetchLatest]))
 
   const meta = pageMeta.downloads[lang]
-  const releases = productRelease ? [
-    {
-      ...productRelease,
-      artifacts: [
-        ...productRelease.artifacts,
-        ...bundledReleases.find((release) => release.version === productRelease.version)?.artifacts.filter((artifact) =>
-          !productRelease.artifacts.some((remote) => remote.platform === artifact.platform && remote.format === artifact.format && remote.architecture === artifact.architecture)) ?? [],
-      ],
-    },
-    ...bundledReleases.filter((release) => release.version !== productRelease.version),
-  ] : bundledReleases
+  const releases = productRelease ? [productRelease] : []
 
   const published = managed.length > 0 || anyPublishedRelease(releases)
   const allArtifacts = [...managed.map(({ artifact }) => artifact), ...releases.flatMap((release) => release.artifacts)]
