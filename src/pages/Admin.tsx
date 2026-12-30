@@ -593,8 +593,7 @@ export function Admin() {
               {dashboard.downloadStats && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-paper px-3 py-2 text-xs text-graphite">
                   <span>Windows: <strong className="text-ink">{dashboard.downloadStats.byPlatform.windows.toLocaleString()}</strong></span>
-                  <span>Linux: <strong className="text-ink">{dashboard.downloadStats.byPlatform.linux.toLocaleString()}</strong></span>
-                  <span>macOS: <strong className="text-ink">{dashboard.downloadStats.byPlatform.macos.toLocaleString()}</strong></span>
+                  <span>Linux (Arch · Fedora · Debian · Ubuntu): <strong className="text-ink">{dashboard.downloadStats.byPlatform.linux.toLocaleString()}</strong></span>
                 </div>
               )}
             </Card>

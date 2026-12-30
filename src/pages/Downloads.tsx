@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { Callout } from '../components/Callout'
 import { CopyButton } from '../components/CopyButton'
-import { ArchIcon, ArtifactOsBadge, FedoraIcon, UbuntuIcon, WindowsIcon, formatDistroHint } from '../components/OsIcons'
+import { ArchIcon, ArtifactOsBadge, DebianIcon, FedoraIcon, UbuntuIcon, WindowsIcon, formatDistroHint } from '../components/OsIcons'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { releases as bundledReleases } from '../content'
 import { pageMeta } from '../content/i18n'
@@ -133,7 +133,7 @@ export function Downloads() {
 
   return (
     <Container className="max-w-[1040px]">
-      <PageHeader title={copy.title || meta.title} intro={copy.intro || t('Windows, Linux, and macOS installers with built-in signed auto-updates.', 'Windows, Linux နှင့် macOS installer များနှင့် signed auto-update ပါဝင်သည်။')} />
+      <PageHeader title={copy.title || meta.title} intro={copy.intro || t('Arch, Fedora, Debian, Ubuntu, and Windows installers with built-in signed auto-updates.', 'Arch, Fedora, Debian, Ubuntu နှင့် Windows installer များနှင့် signed auto-update ပါဝင်သည်။')} />
 
       {/* Live total download users counter */}
       <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 p-4 sm:px-6">
@@ -153,7 +153,6 @@ export function Downloads() {
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <Tag tone="paper">Windows: {downloadStats.byPlatform.windows.toLocaleString()}</Tag>
             <Tag tone="paper">Linux: {downloadStats.byPlatform.linux.toLocaleString()}</Tag>
-            <Tag tone="paper">macOS: {downloadStats.byPlatform.macos.toLocaleString()}</Tag>
           </div>
         )}
       </Card>
@@ -168,10 +167,10 @@ export function Downloads() {
       <div className="mb-8 grid gap-4 md:grid-cols-2">
         <Card className="p-5">
           <div className="flex items-center justify-between gap-2">
-            <Tag tone="ok">{t('Easy 1-command install · Linux & macOS', 'လွယ်ကူသော 1-command install · Linux & macOS')}</Tag>
+            <Tag tone="ok">{t('Easy 1-command install · Linux (Arch · Fedora · Debian · Ubuntu)', 'လွယ်ကူသော 1-command install · Linux')}</Tag>
             <CopyButton text={UNIX_QUICK_INSTALL} label={t('Copy', 'ကူးယူရန်')} />
           </div>
-          <p className="mt-2 text-xs text-graphite">{t('Auto-detects DEB, RPM, AppImage, or macOS DMG and verifies SHA-256.', 'DEB, RPM, AppImage သို့မဟုတ် macOS DMG ကို အလိုအလျောက်ရွေးချယ်ပြီး SHA-256 စစ်ဆေးပေးသည်။')}</p>
+          <p className="mt-2 text-xs text-graphite">{t('Auto-detects Ubuntu/Debian DEB, Fedora RPM, or Arch AppImage and verifies SHA-256.', 'Ubuntu/Debian DEB, Fedora RPM သို့မဟုတ် Arch AppImage ကို အလိုအလျောက်ရွေးချယ်ပြီး SHA-256 စစ်ဆေးပေးသည်။')}</p>
           <pre className="mt-3 overflow-x-auto rounded-xl border border-ink/10 bg-paper p-3 font-mono text-xs text-ink">{UNIX_QUICK_INSTALL}</pre>
         </Card>
         <Card className="p-5">
@@ -184,53 +183,89 @@ export function Downloads() {
         </Card>
       </div>
 
-      {/* Visual OS quick picker cards */}
-      <div className="mb-8 grid gap-4 md:grid-cols-2" data-reveal-stagger>
-        <Card interactive className="flex flex-col justify-between gap-4 p-5">
-          <div className="flex items-center gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-400">
-              <WindowsIcon className="size-5" />
+      {/* Visual OS quick picker cards: Arch, Fedora, Debian, Ubuntu, Windows */}
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5" data-reveal-stagger>
+        <Card interactive className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
+              <ArchIcon className="size-5" />
             </span>
             <div>
-              <h2 className="font-display text-[1.1rem] font-bold">Windows 10 / 11</h2>
-              <p className="text-[0.8rem] text-graphite">x64 · EXE &amp; MSI</p>
+              <h2 className="font-display text-base font-bold">Arch</h2>
+              <p className="text-xs text-graphite">AppImage</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[0.8125rem] font-semibold text-accent">
-            <div className="flex flex-wrap gap-3">
-              {windowsSetup?.url && <a href={windowsSetup.url} onClick={() => trackDownload('windows')} className="hover:underline">Setup EXE</a>}
-              {windowsMsi?.url && <a href={windowsMsi.url} onClick={() => trackDownload('windows')} className="hover:underline">MSI</a>}
-              {!windowsSetup && !windowsMsi && <span className="text-graphite">Building…</span>}
-            </div>
-            <Link to="/docs/installation/windows" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
+          <div className="flex items-center justify-between border-t border-ink/8 pt-2.5 text-xs font-semibold text-accent">
+            {linuxAppImage?.url ? <a href={linuxAppImage.url} onClick={() => trackDownload('linux')} className="hover:underline">Download</a> : <span className="text-graphite">Pending</span>}
+            <Link to="/docs/installation/linux" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
           </div>
         </Card>
 
-        <Card interactive className="flex flex-col justify-between gap-4 p-5">
-          <div className="flex items-center gap-3.5">
-            <div className="flex shrink-0 items-center -space-x-1.5">
-              <span title="Ubuntu / Debian (.deb)" className="flex size-9 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-400">
-                <UbuntuIcon className="size-4" />
-              </span>
-              <span title="Fedora / RHEL (.rpm)" className="flex size-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-400">
-                <FedoraIcon className="size-4" />
-              </span>
-              <span title="Arch / Any Linux (AppImage)" className="flex size-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-                <ArchIcon className="size-4" />
-              </span>
-            </div>
+        <Card interactive className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-400">
+              <FedoraIcon className="size-5" />
+            </span>
             <div>
-              <h2 className="font-display text-[1.1rem] font-bold">Linux x64</h2>
-              <p className="text-[0.8rem] text-graphite">Ubuntu · Fedora · Arch</p>
+              <h2 className="font-display text-base font-bold">Fedora</h2>
+              <p className="text-xs text-graphite">RPM</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[0.8125rem] font-semibold text-accent">
-            <div className="flex flex-wrap gap-3">
-              {linuxDeb?.url && <a href={linuxDeb.url} onClick={() => trackDownload('linux')} className="hover:underline">DEB</a>}
-              {linuxRpm?.url && <a href={linuxRpm.url} onClick={() => trackDownload('linux')} className="hover:underline">RPM</a>}
-              {linuxAppImage?.url && <a href={linuxAppImage.url} onClick={() => trackDownload('linux')} className="hover:underline">AppImage</a>}
-            </div>
+          <div className="flex items-center justify-between border-t border-ink/8 pt-2.5 text-xs font-semibold text-accent">
+            {linuxRpm?.url ? <a href={linuxRpm.url} onClick={() => trackDownload('linux')} className="hover:underline">Download</a> : <span className="text-graphite">Pending</span>}
             <Link to="/docs/installation/linux" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
+          </div>
+        </Card>
+
+        <Card interactive className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400">
+              <DebianIcon className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold">Debian</h2>
+              <p className="text-xs text-graphite">DEB</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-ink/8 pt-2.5 text-xs font-semibold text-accent">
+            {linuxDeb?.url ? <a href={linuxDeb.url} onClick={() => trackDownload('linux')} className="hover:underline">Download</a> : <span className="text-graphite">Pending</span>}
+            <Link to="/docs/installation/linux" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
+          </div>
+        </Card>
+
+        <Card interactive className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-400">
+              <UbuntuIcon className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold">Ubuntu</h2>
+              <p className="text-xs text-graphite">DEB</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-ink/8 pt-2.5 text-xs font-semibold text-accent">
+            {linuxDeb?.url ? <a href={linuxDeb.url} onClick={() => trackDownload('linux')} className="hover:underline">Download</a> : <span className="text-graphite">Pending</span>}
+            <Link to="/docs/installation/linux" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
+          </div>
+        </Card>
+
+        <Card interactive className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-400">
+              <WindowsIcon className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold">Windows</h2>
+              <p className="text-xs text-graphite">EXE · MSI</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-ink/8 pt-2.5 text-xs font-semibold text-accent">
+            <div className="flex gap-2">
+              {windowsSetup?.url && <a href={windowsSetup.url} onClick={() => trackDownload('windows')} className="hover:underline">EXE</a>}
+              {windowsMsi?.url && <a href={windowsMsi.url} onClick={() => trackDownload('windows')} className="hover:underline">MSI</a>}
+              {!windowsSetup && !windowsMsi && <span className="text-graphite">Pending</span>}
+            </div>
+            <Link to="/docs/installation/windows" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
           </div>
         </Card>
       </div>

@@ -21,6 +21,14 @@ export function UbuntuIcon(props: IconProps) {
   )
 }
 
+export function DebianIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M13.5 11.2c.3.9-.3 1.9-1.2 2-1.2.2-2.2-.8-2.2-2.1 0-1.9 1.6-3.3 3.5-3.1 2.5.3 4.1 2.6 3.7 5.2-.6 3.5-4.1 5.6-7.6 4.8C5.9 17.1 3.7 13 4.8 8.9 6.1 4.1 11.2 1.7 16 3.4c3.2 1.1 5.2 4.3 4.9 7.8" />
+    </svg>
+  )
+}
+
 export function FedoraIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
@@ -73,11 +81,11 @@ export function ArtifactOsBadge({
 
 export function formatDistroHint(format: 'exe' | 'msi' | 'deb' | 'rpm' | 'appimage' | 'dmg'): string {
   switch (format) {
-    case 'deb': return 'Ubuntu · Debian · Pop!_OS · Mint'
-    case 'rpm': return 'Fedora · RHEL · openSUSE'
-    case 'appimage': return 'Arch · Manjaro · Any Linux'
+    case 'deb': return 'Ubuntu · Debian'
+    case 'rpm': return 'Fedora'
+    case 'appimage': return 'Arch · Universal Linux'
     case 'exe': return 'Windows 10 / 11 Setup'
-    case 'msi': return 'Windows Enterprise MSI'
-    case 'dmg': return 'macOS Apple Silicon & Intel'
+    case 'msi': return 'Windows MSI'
+    case 'dmg': return 'macOS'
   }
 }
