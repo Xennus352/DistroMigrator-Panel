@@ -1,9 +1,10 @@
-import { Apple, Download, Monitor, ShieldCheck, ShieldQuestion, Terminal } from 'lucide-react'
+import { Download, ShieldCheck, ShieldQuestion } from 'lucide-react'
 import { Link } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
 
 import { Callout } from '../components/Callout'
 import { CopyButton } from '../components/CopyButton'
+import { ArchIcon, ArtifactOsBadge, FedoraIcon, MacOsIcon, UbuntuIcon, WindowsIcon, formatDistroHint } from '../components/OsIcons'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { releases as bundledReleases } from '../content'
 import { pageMeta } from '../content/i18n'
@@ -189,18 +190,18 @@ export function Downloads() {
       <div className="mb-8 grid gap-4 md:grid-cols-3" data-reveal-stagger>
         <Card interactive className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-accent/20 bg-accent-soft text-accent">
-              <Monitor className="size-5" strokeWidth={2} aria-hidden="true" />
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-400">
+              <WindowsIcon className="size-5" />
             </span>
             <div>
               <h2 className="font-display text-[1.1rem] font-bold">Windows 10 / 11</h2>
-              <p className="text-[0.8rem] text-graphite">x64 · EXE & MSI</p>
+              <p className="text-[0.8rem] text-graphite">x64 · EXE &amp; MSI</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[0.8125rem] font-semibold text-accent">
             <div className="flex flex-wrap gap-3">
-              {windowsSetup?.url && <a href={windowsSetup.url} className="hover:underline">Setup EXE</a>}
-              {windowsMsi?.url && <a href={windowsMsi.url} className="hover:underline">MSI</a>}
+              {windowsSetup?.url && <a href={windowsSetup.url} onClick={() => trackDownload('windows')} className="hover:underline">Setup EXE</a>}
+              {windowsMsi?.url && <a href={windowsMsi.url} onClick={() => trackDownload('windows')} className="hover:underline">MSI</a>}
               {!windowsSetup && !windowsMsi && <span className="text-graphite">Building…</span>}
             </div>
             <Link to="/docs/installation/windows" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
@@ -209,19 +210,27 @@ export function Downloads() {
 
         <Card interactive className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-accent-2/25 bg-accent-2/10 text-accent-2">
-              <Terminal className="size-5" strokeWidth={2} aria-hidden="true" />
-            </span>
+            <div className="flex shrink-0 items-center -space-x-1.5">
+              <span title="Ubuntu / Debian (.deb)" className="flex size-9 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-400">
+                <UbuntuIcon className="size-4" />
+              </span>
+              <span title="Fedora / RHEL (.rpm)" className="flex size-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-400">
+                <FedoraIcon className="size-4" />
+              </span>
+              <span title="Arch / Any Linux (AppImage)" className="flex size-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
+                <ArchIcon className="size-4" />
+              </span>
+            </div>
             <div>
               <h2 className="font-display text-[1.1rem] font-bold">Linux x64</h2>
-              <p className="text-[0.8rem] text-graphite">DEB · RPM · AppImage</p>
+              <p className="text-[0.8rem] text-graphite">Ubuntu · Fedora · Arch</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[0.8125rem] font-semibold text-accent">
             <div className="flex flex-wrap gap-3">
-              {linuxDeb?.url && <a href={linuxDeb.url} className="hover:underline">DEB</a>}
-              {linuxRpm?.url && <a href={linuxRpm.url} className="hover:underline">RPM</a>}
-              {linuxAppImage?.url && <a href={linuxAppImage.url} className="hover:underline">AppImage</a>}
+              {linuxDeb?.url && <a href={linuxDeb.url} onClick={() => trackDownload('linux')} className="hover:underline">DEB</a>}
+              {linuxRpm?.url && <a href={linuxRpm.url} onClick={() => trackDownload('linux')} className="hover:underline">RPM</a>}
+              {linuxAppImage?.url && <a href={linuxAppImage.url} onClick={() => trackDownload('linux')} className="hover:underline">AppImage</a>}
             </div>
             <Link to="/docs/installation/linux" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
           </div>
@@ -230,18 +239,18 @@ export function Downloads() {
         <Card interactive className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center gap-3.5">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-ink/15 bg-paper text-ink">
-              <Apple className="size-5" strokeWidth={2} aria-hidden="true" />
+              <MacOsIcon className="size-5" />
             </span>
             <div>
               <h2 className="font-display text-[1.1rem] font-bold">macOS</h2>
-              <p className="text-[0.8rem] text-graphite">Apple Silicon & Intel · DMG</p>
+              <p className="text-[0.8rem] text-graphite">Apple Silicon &amp; Intel · DMG</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[0.8125rem] font-semibold text-accent">
             <div className="flex flex-wrap gap-3">
-              {macArm?.url && <a href={macArm.url} className="hover:underline">Apple Silicon</a>}
-              {macIntel?.url && <a href={macIntel.url} className="hover:underline">Intel x64</a>}
-              {!macArm && !macIntel && <span className="text-graphite">Included in v0.3.0+</span>}
+              {macArm?.url && <a href={macArm.url} onClick={() => trackDownload('macos')} className="hover:underline">Apple Silicon</a>}
+              {macIntel?.url && <a href={macIntel.url} onClick={() => trackDownload('macos')} className="hover:underline">Intel x64</a>}
+              {!macArm && !macIntel && <span className="text-graphite">Building v0.3.1…</span>}
             </div>
             <Link to="/docs" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
           </div>
@@ -295,7 +304,6 @@ export function Downloads() {
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {release.artifacts.map((artifact) => {
                 const download = isDownloadable(artifact)
-                const Icon = artifact.platform === 'windows' ? Monitor : artifact.platform === 'macos' ? Apple : Terminal
                 const cmd = installCommand(artifact)
                 return (
                   <li key={artifact.id}>
@@ -303,15 +311,15 @@ export function Downloads() {
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-ink/10 bg-paper text-accent">
-                              <Icon className="size-4" aria-hidden="true" />
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-ink/12 bg-paper">
+                              <ArtifactOsBadge platform={artifact.platform} format={artifact.format} className="size-5" />
                             </span>
                             <div>
                               <h3 className="font-display text-[1.05rem] font-bold capitalize">
                                 {artifact.platform} · {FORMAT_LABEL[artifact.format]}
                               </h3>
-                              <p className="font-mono text-[0.72rem] text-graphite">
-                                {artifact.architecture} · {formatBytes(artifact.sizeBytes)}
+                              <p className="text-[0.72rem] text-graphite">
+                                {formatDistroHint(artifact.format)} · <span className="font-mono">{artifact.architecture} · {formatBytes(artifact.sizeBytes)}</span>
                               </p>
                             </div>
                           </div>
