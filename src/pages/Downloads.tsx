@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { Callout } from '../components/Callout'
 import { CopyButton } from '../components/CopyButton'
-import { ArchIcon, ArtifactOsBadge, FedoraIcon, MacOsIcon, UbuntuIcon, WindowsIcon, formatDistroHint } from '../components/OsIcons'
+import { ArchIcon, ArtifactOsBadge, FedoraIcon, UbuntuIcon, WindowsIcon, formatDistroHint } from '../components/OsIcons'
 import { Card, Container, PageHeader, Tag } from '../components/UI'
 import { releases as bundledReleases } from '../content'
 import { pageMeta } from '../content/i18n'
@@ -130,8 +130,6 @@ export function Downloads() {
   const linuxDeb = quickDownload('deb')
   const linuxRpm = quickDownload('rpm')
   const linuxAppImage = quickDownload('appimage')
-  const macArm = quickDownload('dmg', 'arm64') || quickDownload('dmg')
-  const macIntel = quickDownload('dmg', 'x64')
 
   return (
     <Container className="max-w-[1040px]">
@@ -187,7 +185,7 @@ export function Downloads() {
       </div>
 
       {/* Visual OS quick picker cards */}
-      <div className="mb-8 grid gap-4 md:grid-cols-3" data-reveal-stagger>
+      <div className="mb-8 grid gap-4 md:grid-cols-2" data-reveal-stagger>
         <Card interactive className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center gap-3.5">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-400">
@@ -233,26 +231,6 @@ export function Downloads() {
               {linuxAppImage?.url && <a href={linuxAppImage.url} onClick={() => trackDownload('linux')} className="hover:underline">AppImage</a>}
             </div>
             <Link to="/docs/installation/linux" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
-          </div>
-        </Card>
-
-        <Card interactive className="flex flex-col justify-between gap-4 p-5">
-          <div className="flex items-center gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-ink/15 bg-paper text-ink">
-              <MacOsIcon className="size-5" />
-            </span>
-            <div>
-              <h2 className="font-display text-[1.1rem] font-bold">macOS</h2>
-              <p className="text-[0.8rem] text-graphite">Apple Silicon &amp; Intel · DMG</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[0.8125rem] font-semibold text-accent">
-            <div className="flex flex-wrap gap-3">
-              {macArm?.url && <a href={macArm.url} onClick={() => trackDownload('macos')} className="hover:underline">Apple Silicon</a>}
-              {macIntel?.url && <a href={macIntel.url} onClick={() => trackDownload('macos')} className="hover:underline">Intel x64</a>}
-              {!macArm && !macIntel && <span className="text-graphite">Building v0.3.1…</span>}
-            </div>
-            <Link to="/docs" className="hover:underline">{t('Guide', 'လမ်းညွှန်')} →</Link>
           </div>
         </Card>
       </div>
